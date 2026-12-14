@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b2545">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<title>Beach Volley Challenge</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b2545;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+canvas{display:block;max-width:100vw;max-height:100vh;aspect-ratio:16/9;width:100vw;height:auto;background:#7ec8ff}
+@media (min-aspect-ratio:16/9){canvas{height:100vh;width:auto}}
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,20,40,.72);z-index:5;padding:12px}
+.hide{display:none!important}
+.panel{background:linear-gradient(160deg,#123a66,#0b2545);border:2px solid #ffb300;border-radius:18px;padding:16px 20px;max-width:560px;width:100%;text-align:center;box-shadow:0 10px 40px #0008;max-height:96vh;overflow:auto}
+.logo{width:110px;height:110px;filter:drop-shadow(0 0 14px #ff7a00)}
+h1{margin:4px 0 2px;font-size:30px;letter-spacing:1px;background:linear-gradient(#fff59d,#ff9800 60%,#e53935);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.sub{font-size:13px;color:#cfe3ff;margin-bottom:12px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:11px 16px;cursor:pointer;background:#e2ecff;color:#0b2545;min-height:44px}
+button.main{background:linear-gradient(#ffca28,#ff7a00);color:#3a1400}
+button.sel{outline:3px solid #ffca28;background:#fff}
+button:focus-visible{outline:3px solid #fff}
+.small{font-size:12px;color:#cfe3ff;line-height:1.5}
+#hud{position:fixed;top:6px;right:8px;z-index:4;display:flex;gap:6px}
+#hud button{padding:6px 12px;min-height:36px;background:rgba(255,255,255,.85)}
+#touch{position:fixed;inset:0;pointer-events:none;z-index:3}
+.tb{position:absolute;pointer-events:auto;width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.6);color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;bottom:14px}
+.tb.on{background:rgba(255,200,40,.6)}
+.tb.hit{width:84px;height:84px;background:rgba(255,120,0,.45);font-size:30px}
+table{margin:6px auto;border-collapse:collapse;font-size:13px}
+td{padding:3px 8px;text-align:left}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="960" height="540" aria-label="Beach Volley Challenge"></canvas></div>
+
+<div id="hud" class="hide"><button id="pauseBtn" type="button">⏸</button></div>
+<div id="touch" class="hide"></div>
+
+<div id="menu" class="overlay">
+  <div class="panel">
+    <img class="logo" src="icon.svg" alt="Ohnivá volejbalová lopta">
+    <h1>BEACH VOLLEY CHALLENGE</h1>
+    <div class="sub">Arkádový plážový volejbal 1 proti 1</div>
+    <div class="small">Režim</div>
+    <div class="row" id="modeRow">
+      <button type="button" data-mode="1" class="sel">👤 1 hráč</button>
+      <button type="button" data-mode="2">👥 2 hráči</button>
+    </div>
+    <div id="diffBox">
+      <div class="small">Náročnosť počítača</div>
+      <div class="row" id="diffRow">
+        <button type="button" data-diff="0">Easy</button>
+        <button type="button" data-diff="1" class="sel">Medium</button>
+        <button type="button" data-diff="2">Hard</button>
+      </div>
+    </div>
+    <div class="small">Hra do</div>
+    <div class="row" id="ptsRow">
+      <button type="button" data-pts="11">11</button>
+      <button type="button" data-pts="15" class="sel">15</button>
+      <button type="button" data-pts="21">21</button>
+    </div>
+    <div class="row"><button type="button" class="main" id="startBtn">▶ HRAŤ</button><button type="button" id="helpBtn">Ovládanie</button></div>
+    <div class="small">Mobil: otoč telefón na šírku.</div>
+  </div>
+</div>
+
+<div id="help" class="overlay hide">
+  <div class="panel">
+    <h1 style="font-size:24px">Ovládanie</h1>
+    <table>
+      <tr><td></td><td><b>Hráč 1</b></td><td><b>Hráč 2</b></td></tr>
+      <tr><td>Pohyb</td><td>A / D</td><td>← / →</td></tr>
+      <tr><td>Výskok</td><td>W</td><td>↑</td></tr>
+      <tr><td>Úder</td><td>Medzerník</td><td>Enter</td></tr>
+    </table>
+    <p class="small"><b>Úder:</b> podrž tlačidlo na nabitie sily a pusti v správnej chvíli, keď je lopta pri tebe.<br>
+    Krátko = jemná nahrávka, dlhšie = silný úder. Príliš silný úder môže skončiť v aute.<br>
+    <b>Smeč:</b> vyskoč pri sieti a udri loptu nad hlavou. 🔥 Plný náboj = ohnivý smeč.<br>
+    Každá strana má max. 3 dotyky. Lopta na zemi = bod súpera.<br>
+    Mobil: ◀ ▶ pohyb, ⬆ výskok, 🏐 úder (podrž a pusti).</p>
+    <div class="row"><button type="button" class="main" id="helpClose">OK</button></div>
+  </div>
+</div>
+
+<div id="pause" class="overlay hide">
+  <div class="panel">
+    <h1 style="font-size:26px">Pauza</h1>
+    <div class="row"><button type="button" class="main" id="resumeBtn">▶ Pokračovať</button><button type="button" id="quitBtn">Menu</button></div>
+  </div>
+</div>
+
+<div id="over" class="overlay hide">
+  <div class="panel">
+    <img class="logo" src="icon.svg" alt="">
+    <h1 id="overTitle" style="font-size:26px">Víťaz</h1>
+    <div class="sub" id="overScore"></div>
+    <div class="row"><button type="button" class="main" id="againBtn">↻ Odveta</button><button type="button" id="menuBtn">Menu</button></div>
+  </div>
+</div>
+
+<script>
+(()=>{'use strict';
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const W=960,H=540,GROUND=468,NETX=480,NETTOP=318,LINE_L=40,LINE_R=920;
+const G_PLAYER=1700,G_BALL=760,BR=17;
+const $=id=>document.getElementById(id);
+
+// ---------- settings ----------
+let cfg={mode:1,diff:1,pts:15};
+function pick(rowId,attr,key){$(rowId).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$(rowId).children].forEach(x=>x.classList.toggle('sel',x===b));cfg[key]=Number(b.dataset[attr]);$('diffBox').classList.toggle('hide',cfg.mode===2)})}
+pick('modeRow','mode','mode');pick('diffRow','diff','diff');pick('ptsRow','pts','pts');
+
+// ---------- state ----------
+let P=[],ball,score,server,state='menu',touches,lastTouch,lastSide,pointTimer,msg,msgT,particles=[],shake=0,time=0,winner=-1;
+function mkPlayer(side){return{side,x:side?720:240,y:GROUND,vx:0,vy:0,face:side?-1:1,charging:false,charge:0,swing:0,swingPow:0,hitDone:false,anim:0,
+  shirt:side?'#e53935':'#1e88e5',shorts:side?'#8e0000':'#0d47a1',hair:side?'#3e2723':'#f9a825',skin:side?'#c68642':'#f1c27d',
+  ai:{t:0,targetX:side?720:240,react:0}}}
+function newGame(){P=[mkPlayer(0),mkPlayer(1)];score=[0,0];server=0;particles=[];winner=-1;setupServe();state='play'}
+function setupServe(){
+  P.forEach(p=>{p.x=p.side?720:240;p.y=GROUND;p.vx=p.vy=0;p.charging=false;p.charge=0;p.swing=0});
+  const s=P[server];s.x=server?860:100;
+  ball={x:s.x+(server?-14:14),y:GROUND-118,vx:0,vy:0,spin:0,held:true,fire:0,trail:[]};
+  touches=[0,0];lastTouch=-1;lastSide=-1;pointTimer=0;P[1].ai.t=1.1;
+  showMsg((server===0?name(0):name(1))+' podáva',1.2);
+}
+function name(i){return cfg.mode===1?(i===0?'Ty':'CPU'):'Hráč '+(i+1)}
+function showMsg(t,d){msg=t;msgT=d}
+
+// ---------- input ----------
+const keys={};
+const map={KeyA:[0,'l'],KeyD:[0,'r'],KeyW:[0,'j'],Space:[0,'h'],ArrowLeft:[1,'l'],ArrowRight:[1,'r'],ArrowUp:[1,'j'],Enter:[1,'h'],NumpadEnter:[1,'h']};
+const inp=[{l:0,r:0,j:0,h:0},{l:0,r:0,j:0,h:0}];
+addEventListener('keydown',e=>{
+  if(e.code==='Escape'||e.code==='KeyP'){togglePause();return}
+  let m=map[e.code];if(!m)return;e.preventDefault();
+  if(cfg.mode===1){ // single player: both key sets control human
+    if(m[0]===1&&!['ArrowLeft','ArrowRight','ArrowUp','Enter','NumpadEnter'].includes(e.code))return; m=[0,m[1]];
+  }
+  inp[m[0]][m[1]]=1});
+addEventListener('keyup',e=>{let m=map[e.code];if(!m)return;if(cfg.mode===1)m=[0,m[1]];inp[m[0]][m[1]]=0});
+addEventListener('blur',()=>inp.forEach(o=>{o.l=o.r=o.j=o.h=0}));
+
+// touch buttons
+const touchEl=$('touch');
+function buildTouch(){
+  touchEl.replaceChildren();
+  const add=(pl,k,label,style,cls)=>{const b=document.createElement('div');b.className='tb'+(cls?' '+cls:'');b.textContent=label;Object.assign(b.style,style);
+    const on=e=>{e.preventDefault();inp[pl][k]=1;b.classList.add('on')},off=e=>{e.preventDefault();inp[pl][k]=0;b.classList.remove('on')};
+    b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off);touchEl.append(b)};
+  if(cfg.mode===1){
+    add(0,'l','◀',{left:'14px'});add(0,'r','▶',{left:'96px'});
+    add(0,'j','⬆',{right:'112px'});add(0,'h','🏐',{right:'14px',bottom:'8px'},'hit');
+  }else{
+    add(0,'l','◀',{left:'8px',width:'56px',height:'56px'});add(0,'r','▶',{left:'70px',width:'56px',height:'56px'});
+    add(0,'j','⬆',{left:'8px',bottom:'80px',width:'56px',height:'56px'});add(0,'h','🏐',{left:'70px',bottom:'80px',width:'56px',height:'56px'});
+    add(1,'l','◀',{right:'70px',width:'56px',height:'56px'});add(1,'r','▶',{right:'8px',width:'56px',height:'56px'});
+    add(1,'h','🏐',{right:'70px',bottom:'80px',width:'56px',height:'56px'});add(1,'j','⬆',{right:'8px',bottom:'80px',width:'56px',height:'56px'});
+  }
+}
+const isTouch=matchMedia('(pointer:coarse)').matches;
+
+// ---------- AI ----------
+const DIFF=[{speed:.62,react:.32,err:70,jump:.15,power:[.25,.55]},{speed:.85,react:.16,err:34,jump:.5,power:[.35,.75]},{speed:1,react:.05,err:12,jump:.9,power:[.45,1]}];
+function predictLanding(yLevel){ // simulate ball until it falls to yLevel on descent
+  let x=ball.x,y=ball.y,vx=ball.vx,vy=ball.vy;
+  for(let i=0;i<400;i++){const dt=1/120;vy+=G_BALL*dt;x+=vx*dt;y+=vy*dt;
+    if(x<BR){x=BR;vx=-vx}if(x>W-BR){x=W-BR;vx=-vx}
+    if(vy>0&&y>=yLevel)return x}
+  return x}
+function aiUpdate(p,dt){
+  const d=DIFF[cfg.diff],o=inp[1];o.l=o.r=o.j=0;
+  p.ai.t-=dt;
+  if(ball.held){
+    if(server===1){ // serve
+      if(!p.charging&&p.ai.t<=0){o.h=1;p.ai.serveT=.38+Math.random()*(.22+.04*cfg.diff)}
+      if(p.charging&&p.charge>=Math.min(.85,p.ai.serveT)){o.h=0;p.ai.t=.8}
+      return}
+    o.h=0;p.ai.targetX=720;
+  }else if(p.ai.t<=0){
+    p.ai.t=d.react;
+    const onMySide=predictLanding(GROUND-95)>NETX;
+    p.ai.targetX=onMySide?predictLanding(GROUND-95)+22+(Math.random()-.5)*d.err:690;
+  }
+  const tx=Math.max(NETX+30,Math.min(W-30,p.ai.targetX));
+  if(Math.abs(tx-p.x)>8){if(tx<p.x)o.l=1;else o.r=1}
+  // jump to spike
+  const dx=ball.x-p.x,dy=p.y-ball.y;
+  if(!ball.held&&ball.x>NETX&&ball.vy>-50&&Math.abs(dx)<60&&dy>130&&dy<240&&p.x<NETX+230&&touches[1]>=1&&Math.random()<d.jump*dt*8&&p.y>=GROUND)o.j=1;
+  // charge & hit
+  const dist=Math.hypot(dx,dy-70);
+  if(!ball.held&&ball.x>NETX-10&&!(lastSide===1&&ball.vx<0&&touches[1]>0&&ball.x<NETX+120)){
+    if(dist<190&&!p.charging&&p.swing<=0){o.h=1;p.ai.want=d.power[0]+Math.random()*(d.power[1]-d.power[0])}
+    if(p.charging&&(dist<62||p.charge>=p.ai.want&&dist<80)){o.h=0}
+    else if(p.charging)o.h=1;
+  }else o.h=0;
+}
+
+// ---------- physics ----------
+function updatePlayer(p,dt){
+  const c=inp[p.side];
+  const human=!(cfg.mode===1&&p.side===1);
+  const spd=human?360:360*DIFF[cfg.diff].speed;
+  let ax=(c.r?1:0)-(c.l?1:0);
+  if(ball.held&&server===p.side)ax=0; // server stays
+  p.vx=ax*spd;if(ax)p.face=ax;
+  if(c.j&&p.y>=GROUND&&!(ball.held&&server===p.side)){p.vy=-640;sand(p.x,GROUND,6)}
+  p.vy+=G_PLAYER*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+  if(p.y>=GROUND){if(p.vy>400)sand(p.x,GROUND,5);p.y=GROUND;p.vy=0}
+  const minX=p.side?NETX+26:22,maxX=p.side?W-22:NETX-26;p.x=Math.max(minX,Math.min(maxX,p.x));
+  p.anim+=Math.abs(p.vx)*dt*.05;
+  // charge / release
+  if(c.h&&!p.charging&&p.swing<=0){p.charging=true;p.charge=0}
+  if(p.charging){p.charge=Math.min(1,p.charge+dt/.85);
+    if(!c.h){p.charging=false;p.swing=.2;p.swingPow=Math.max(.12,p.charge);p.hitDone=false;
+      if(ball.held&&server===p.side)serve(p)}}
+  if(p.swing>0){p.swing-=dt;if(!p.hitDone&&!ball.held)tryHit(p)}
+}
+function serve(p){
+  const pw=p.swingPow,dir=p.side?-1:1;
+  ball.held=false;ball.vx=dir*(240+330*pw);ball.vy=-(430+170*pw);ball.spin=dir*8;
+  p.hitDone=true;touches=[0,0];touches[p.side]=1;lastTouch=p.side;lastSide=p.side;
+  ball.fire=pw>.95?1:0;
+}
+function tryHit(p){
+  const hx=p.x+p.face*10,hy=p.y-88; // hands area center
+  const dx=ball.x-hx,dy=ball.y-hy;
+  if(Math.hypot(dx*.9,dy)>74)return;
+  p.hitDone=true;
+  if(lastTouch===p.side&&touches[p.side]>=3){fault(p.side,'4 dotyky');return}
+  touches[p.side]=lastSide===p.side?touches[p.side]+1:1;
+  touches[1-p.side]=0;lastTouch=p.side;lastSide=p.side;
+  const pw=p.swingPow,dir=p.side?-1:1,airborne=p.y<GROUND-25,nearNet=Math.abs(p.x-NETX)<260;
+  if(airborne&&ball.y<p.y-95&&nearNet&&pw>.3){ // spike
+    ball.vx=dir*(380+520*pw)+p.vx*.15;ball.vy=60+220*pw;ball.spin=dir*20;
+    ball.fire=pw>.9?1:0;shake=pw>.9?10:4;sand(ball.x,ball.y,0);
+    burst(ball.x,ball.y,pw>.9?'#ff7a00':'#fff',pw>.9?26:10);
+  }else{ // bump / set / hit
+    const toward=pw>.45?1:(pw>.25?.55:.25);
+    ball.vx=dir*(80+360*pw*toward)+p.vx*.25+dx*1.2;
+    ball.vy=-(500+220*pw);ball.spin=dir*10*pw;ball.fire=0;
+    burst(ball.x,ball.y,'#fff',6);
+  }
+  const sp=Math.hypot(ball.vx,ball.vy),max=1150;if(sp>max){ball.vx*=max/sp;ball.vy*=max/sp}
+}
+function bodyBounce(p){ // passive contact with body/head so ball can't pass through
+  const cx=p.x,cy=p.y-62,r=30;
+  const dx=ball.x-cx,dy=ball.y-cy,d=Math.hypot(dx,dy);
+  if(d<r+BR&&d>0){
+    const nx=dx/d,ny=dy/d,dot=ball.vx*nx+ball.vy*ny;
+    if(dot<0){ball.vx-=1.7*dot*nx;ball.vy-=1.7*dot*ny;ball.vx+=p.vx*.3;ball.vy=Math.min(ball.vy,-260);
+      if(lastSide===p.side){touches[p.side]++;if(touches[p.side]>3){fault(p.side,'4 dotyky');return}}else{touches[p.side]=1;touches[1-p.side]=0}
+      lastSide=p.side;lastTouch=p.side}
+    ball.x=cx+nx*(r+BR+1);ball.y=cy+ny*(r+BR+1);
+  }
+}
+function updateBall(dt){
+  if(ball.held){const s=P[server];ball.x=s.x+(server?-14:14);ball.y=s.y-118-Math.sin(time*5)*4;return}
+  ball.vy+=G_BALL*dt;ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.spin*=.995;
+  ball.trail.push({x:ball.x,y:ball.y});if(ball.trail.length>14)ball.trail.shift();
+  if(ball.fire&&Math.random()<.9)particles.push({x:ball.x+(Math.random()-.5)*10,y:ball.y+(Math.random()-.5)*10,vx:-ball.vx*.08+(Math.random()-.5)*40,vy:-40-Math.random()*60,life:.45,max:.45,c:Math.random()<.5?'#ffb300':'#ff3d00',r:6+Math.random()*6});
+  // walls (out of screen counts as out later)
+  if(ball.y<-400)ball.y=-400;
+  // net
+  const nl=NETX-5,nr=NETX+5;
+  if(ball.y+BR>NETTOP&&ball.x+BR>nl&&ball.x-BR<nr){
+    if(ball.y<NETTOP+6&&ball.vy>=0){ball.y=NETTOP-BR;ball.vy=-Math.max(140,Math.abs(ball.vy)*.45);const sd=ball.x===NETX?(Math.random()<.5?-1:1):Math.sign(ball.x-NETX);ball.vx=sd*Math.max(90,Math.abs(ball.vx)*.7)}
+    else{ball.x=ball.vx>0?nl-BR:nr+BR;ball.vx=-ball.vx*.35}
+  }
+  // net crossing resets touches
+  const side=ball.x<NETX?0:1;
+  if(lastSide!==-1&&side!==lastSide&&Math.abs(ball.x-NETX)>BR+6){touches[lastSide]=0}
+  P.forEach(bodyBounce);
+  if(state!=='play'){if(ball.y+BR>=GROUND){ball.y=GROUND-BR;ball.vy=-Math.abs(ball.vy)*.4;ball.vx*=.7}return}
+  // landing
+  if(ball.y+BR>=GROUND){
+    ball.y=GROUND-BR;sand(ball.x,GROUND,14);
+    const x=ball.x;
+    if(x<LINE_L||x>LINE_R){ // out: fault of last toucher
+      pointTo(1-lastTouch,'AUT!')
+    }else pointTo(x<NETX?1:0,x<NETX?(cfg.mode===1?'Bod pre CPU':'Bod Hráč 2'):(cfg.mode===1?'Tvoj bod!':'Bod Hráč 1'));
+  }else if(ball.x<-60||ball.x>W+60){pointTo(1-lastTouch,'AUT!')}
+}
+function fault(side,why){if(state!=='play')return;pointTo(1-side,why)}
+function pointTo(w,text){
+  state='point';score[w]++;pointTimer=1.6;server=w;
+  showMsg(text,1.5);ball.vx*=.2;ball.vy=-Math.abs(ball.vy)*.25;
+  burst(W/2,120,w?'#ff5252':'#42a5f5',30);
+  const a=score[0],b=score[1];
+  if((a>=cfg.pts||b>=cfg.pts)&&Math.abs(a-b)>=2){winner=a>b?0:1}
+}
+
+// ---------- particles ----------
+function sand(x,y,n){for(let i=0;i<n;i++)particles.push({x,y:y-2,vx:(Math.random()-.5)*220,vy:-Math.random()*220,life:.5,max:.5,c:'#e8c27a',r:2+Math.random()*3,g:1})}
+function burst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=60+Math.random()*240;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.5,max:.5,c,r:2+Math.random()*3})}}
+function updateParticles(dt){for(const q of particles){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.g)q.vy+=900*dt}particles=particles.filter(q=>q.life>0);if(particles.length>400)particles.splice(0,particles.length-400)}
+
+// ---------- drawing ----------
+const bg=document.createElement('canvas');bg.width=W;bg.height=H;
+(function drawBG(){const b=bg.getContext('2d');
+  let g=b.createLinearGradient(0,0,0,300);g.addColorStop(0,'#3aa0ff');g.addColorStop(1,'#bfe6ff');b.fillStyle=g;b.fillRect(0,0,W,300);
+  // sun
+  g=b.createRadialGradient(800,80,10,800,80,90);g.addColorStop(0,'#fffde7');g.addColorStop(.4,'#fff176');g.addColorStop(1,'rgba(255,241,118,0)');b.fillStyle=g;b.beginPath();b.arc(800,80,90,0,7);b.fill();
+  // clouds
+  b.fillStyle='rgba(255,255,255,.9)';[[150,70],[420,50],[620,110]].forEach(([x,y])=>{b.beginPath();b.arc(x,y,22,0,7);b.arc(x+26,y-10,28,0,7);b.arc(x+56,y,22,0,7);b.arc(x+28,y+8,24,0,7);b.fill()});
+  // sea
+  g=b.createLinearGradient(0,250,0,345);g.addColorStop(0,'#0277bd');g.addColorStop(1,'#26c6da');b.fillStyle=g;b.fillRect(0,250,W,100);
+  b.strokeStyle='rgba(255,255,255,.55)';b.lineWidth=2;for(let y=265;y<340;y+=16){b.beginPath();for(let x=0;x<=W;x+=20)b.lineTo(x,y+Math.sin(x*.05+y)*3);b.stroke()}
+  // sand
+  g=b.createLinearGradient(0,330,0,H);g.addColorStop(0,'#f6dc9c');g.addColorStop(1,'#d9b26a');b.fillStyle=g;
+  b.beginPath();b.moveTo(0,345);for(let x=0;x<=W;x+=40)b.lineTo(x,338+Math.sin(x*.02)*6);b.lineTo(W,H);b.lineTo(0,H);b.fill();
+  for(let i=0;i<900;i++){b.fillStyle=Math.random()<.5?'rgba(160,120,60,.25)':'rgba(255,255,255,.25)';b.fillRect(Math.random()*W,345+Math.random()*195,2,2)}
+  // palms
+  const palm=(x,y,s,flip)=>{b.save();b.translate(x,y);b.scale(flip*s,s);
+    b.strokeStyle='#6d4c41';b.lineWidth=14;b.lineCap='round';b.beginPath();b.moveTo(0,0);b.quadraticCurveTo(20,-90,-10,-190);b.stroke();
+    b.strokeStyle='#8d6e63';b.lineWidth=3;for(let t=0;t<9;t++){const yy=-t*20;b.beginPath();b.moveTo(-7+t*.8,yy);b.lineTo(7+t*.8,yy-4);b.stroke()}
+    b.fillStyle='#2e7d32';for(let k=0;k<7;k++){b.save();b.translate(-10,-190);b.rotate(-2.6+k*.75);b.beginPath();b.moveTo(0,0);b.quadraticCurveTo(45,-28,95,8);b.quadraticCurveTo(45,-6,0,0);b.fill();b.restore()}
+    b.fillStyle='#5d4037';[[-16,-182],[-4,-178],[-12,-172]].forEach(([a,c])=>{b.beginPath();b.arc(a,c,7,0,7);b.fill()});b.restore()};
+  palm(40,360,1,1);palm(925,370,.9,-1);palm(110,350,.6,1);
+  // court lines
+  b.strokeStyle='rgba(255,255,255,.95)';b.lineWidth=5;b.beginPath();b.moveTo(LINE_L,GROUND+4);b.lineTo(LINE_R,GROUND+4);b.stroke();
+  b.fillStyle='#fff';b.fillRect(LINE_L-4,GROUND-2,8,14);b.fillRect(LINE_R-4,GROUND-2,8,14);
+})();
+
+function drawNet(){
+  ctx.fillStyle='#455a64';ctx.fillRect(NETX-4,NETTOP-8,8,GROUND-NETTOP+12);
+  ctx.fillStyle='#eceff1';ctx.fillRect(NETX-6,NETTOP-10,12,8);
+  ctx.strokeStyle='rgba(30,30,30,.55)';ctx.lineWidth=1;
+  for(let y=NETTOP;y<NETTOP+70;y+=9){ctx.beginPath();ctx.moveTo(NETX-14,y);ctx.lineTo(NETX+14,y);ctx.stroke()}
+  for(let x=-14;x<=14;x+=7){ctx.beginPath();ctx.moveTo(NETX+x,NETTOP);ctx.lineTo(NETX+x,NETTOP+70);ctx.stroke()}
+  ctx.fillStyle='#fff';ctx.fillRect(NETX-15,NETTOP-3,30,5);ctx.fillStyle='#1565c0';ctx.fillRect(NETX-15,NETTOP+68,30,4);
+}
+function shadow(x,y,h,w){const s=Math.max(.3,1-h/400);ctx.fillStyle=`rgba(80,50,10,${.28*s})`;ctx.beginPath();ctx.ellipse(x,GROUND+6,w*s,7*s,0,0,7);ctx.fill()}
+function drawPlayer(p){
+  shadow(p.x,p.y,GROUND-p.y,30);
+  ctx.save();ctx.translate(p.x,p.y);ctx.scale(p.face,1);
+  const air=p.y<GROUND-2,run=Math.sin(p.anim)*(Math.abs(p.vx)>1&&!air?1:0);
+  // legs
+  ctx.strokeStyle=p.skin;ctx.lineWidth=10;ctx.lineCap='round';
+  const leg=(o,a)=>{ctx.beginPath();ctx.moveTo(o,-38);ctx.lineTo(o+a*12,-18);ctx.lineTo(o+a*8+(air?6:0),0);ctx.stroke()};
+  leg(-6,air?-.6:run);leg(7,air?.8:-run);
+  // shorts
+  ctx.fillStyle=p.shorts;ctx.beginPath();ctx.roundRect(-16,-52,32,18,5);ctx.fill();
+  // torso
+  const tg=ctx.createLinearGradient(0,-100,0,-48);tg.addColorStop(0,p.shirt);tg.addColorStop(1,shade(p.shirt));
+  ctx.fillStyle=tg;ctx.beginPath();ctx.roundRect(-18,-100,36,52,12);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.85)';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.save();ctx.scale(p.face,1);ctx.fillText(p.side?'2':'1',0,-68);ctx.restore();
+  // arms
+  let armA;
+  if(p.swing>0)armA=-2.4+(1-p.swing/.2)*2.2;
+  else if(p.charging)armA=-2.6-p.charge*.6;
+  else if(air)armA=-2.4;
+  else armA=.4+run*.4;
+  ctx.strokeStyle=p.skin;ctx.lineWidth=9;
+  const arm=(ox,a)=>{ctx.beginPath();ctx.moveTo(ox,-92);ctx.lineTo(ox+Math.sin(a)*-1*-26,-92+Math.cos(a)*26*-1*-1);ctx.stroke()};
+  ctx.beginPath();ctx.moveTo(6,-92);ctx.lineTo(6+Math.sin(-armA)*-30,-92-Math.cos(armA)*-30);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-6,-92);ctx.lineTo(-6+Math.sin(-armA+.3)*-26,-92-Math.cos(armA-.3)*-26);ctx.stroke();
+  // head
+  ctx.fillStyle=p.skin;ctx.beginPath();ctx.arc(2,-116,15,0,7);ctx.fill();
+  ctx.fillStyle=p.hair;ctx.beginPath();ctx.arc(0,-120,15,Math.PI*1.05,Math.PI*2.1);ctx.fill();
+  if(p.side===0){ctx.beginPath();ctx.ellipse(-14,-112,5,9,.4,0,7);ctx.fill()}
+  // cap/visor for p2
+  if(p.side===1){ctx.fillStyle='#fff';ctx.fillRect(-12,-131,26,5);ctx.fillRect(10,-128,12,3)}
+  ctx.fillStyle='#222';ctx.beginPath();ctx.arc(9,-117,2.2,0,7);ctx.fill();
+  ctx.strokeStyle='#7a3b2e';ctx.lineWidth=2;ctx.beginPath();ctx.arc(8,-110,4,.2,1.4);ctx.stroke();
+  ctx.restore();
+  // charge bar
+  if(p.charging){const w=56,x=p.x-w/2,y=p.y-150;ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(x-2,y-2,w+4,10);
+    const g=ctx.createLinearGradient(x,0,x+w,0);g.addColorStop(0,'#66bb6a');g.addColorStop(.6,'#ffca28');g.addColorStop(1,'#ff3d00');ctx.fillStyle=g;ctx.fillRect(x,y,w*p.charge,6);
+    if(p.charge>=1){ctx.fillStyle='#ff7a00';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('🔥',p.x,y-6)}}
+}
+function shade(hex){const n=parseInt(hex.slice(1),16);const r=(n>>16)*.7|0,g=((n>>8)&255)*.7|0,b=(n&255)*.7|0;return`rgb(${r},${g},${b})`}
+function drawBall(){
+  shadow(ball.x,ball.y,GROUND-ball.y,18);
+  if(!ball.held&&!ball.fire){ctx.fillStyle='rgba(255,255,255,.18)';ball.trail.forEach((t,i)=>{ctx.beginPath();ctx.arc(t.x,t.y,BR*i/ball.trail.length*.8,0,7);ctx.fill()})}
+  ctx.save();ctx.translate(ball.x,ball.y);ctx.rotate(time*ball.spin*.5);
+  if(ball.fire){const g=ctx.createRadialGradient(0,0,BR,0,0,BR*2.4);g.addColorStop(0,'rgba(255,170,0,.8)');g.addColorStop(1,'rgba(255,60,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,BR*2.4,0,7);ctx.fill()}
+  const g=ctx.createRadialGradient(-5,-6,2,0,0,BR);g.addColorStop(0,'#fff');g.addColorStop(1,'#ffd54f');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,BR,0,7);ctx.fill();
+  ctx.strokeStyle='#1565c0';ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(-BR*.9,0,BR*1.1,-.9,.9);ctx.stroke();
+  ctx.beginPath();ctx.arc(BR*.5,-BR*.9,BR*1.1,1.3,2.9);ctx.stroke();
+  ctx.beginPath();ctx.arc(BR*.5,BR*.9,BR*1.1,3.4,4.9);ctx.stroke();
+  ctx.strokeStyle='#5d4037';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,BR,0,7);ctx.stroke();
+  ctx.restore();
+}
+function drawHUD(){
+  // scoreboard
+  ctx.save();ctx.fillStyle='rgba(11,37,69,.82)';ctx.beginPath();ctx.roundRect(W/2-150,10,300,58,14);ctx.fill();
+  ctx.strokeStyle='#ffb300';ctx.lineWidth=2;ctx.stroke();
+  ctx.textAlign='center';ctx.font='bold 13px system-ui';ctx.fillStyle='#90caf9';ctx.fillText(name(0).toUpperCase(),W/2-90,30);ctx.fillStyle='#ef9a9a';ctx.fillText(name(1).toUpperCase(),W/2+90,30);
+  ctx.font='bold 30px system-ui';ctx.fillStyle='#fff';ctx.fillText(score[0],W/2-90,60);ctx.fillText(score[1],W/2+90,60);
+  ctx.font='12px system-ui';ctx.fillStyle='#ffca28';ctx.fillText('DO '+cfg.pts,W/2,32);
+  ctx.fillText('🏐',server?W/2+40:W/2-40,58);
+  // touch dots
+  for(const s of [0,1])for(let i=0;i<3;i++){ctx.fillStyle=i<touches[s]?'#ffca28':'rgba(255,255,255,.25)';ctx.beginPath();ctx.arc(W/2+(s?60:-60)+(i-1)*12*(s?1:-1)+(s?20:-20),78,4,0,7);ctx.fill()}
+  if(msgT>0){ctx.globalAlpha=Math.min(1,msgT*2);ctx.font='bold 34px system-ui';ctx.lineWidth=6;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.strokeText(msg,W/2,170);ctx.fillStyle='#fff59d';ctx.fillText(msg,W/2,170)}
+  ctx.restore();
+}
+function draw(){
+  ctx.save();
+  if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake)}
+  ctx.drawImage(bg,0,0);
+  // animated wave sparkle
+  ctx.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<6;i++){const x=(time*30+i*170)%W;ctx.fillRect(x,290+i*7,24,2)}
+  drawNet();
+  P.forEach(drawPlayer);
+  for(const q of particles){ctx.globalAlpha=Math.max(0,q.life/q.max);ctx.fillStyle=q.c;ctx.beginPath();ctx.arc(q.x,q.y,q.r*(q.g?1:q.life/q.max+.3),0,7);ctx.fill()}
+  ctx.globalAlpha=1;
+  drawBall();
+  ctx.restore();
+  drawHUD();
+}
+
+// ---------- loop ----------
+let last=performance.now();
+function frame(now){
+  let dt=Math.min(.033,(now-last)/1000);last=now;
+  if(state==='play'||state==='point'){
+    time+=dt;msgT-=dt;shake=Math.max(0,shake-dt*30);
+    if(cfg.mode===1)aiUpdate(P[1],dt);
+    // substeps for stable collisions
+    const n=3;for(let i=0;i<n;i++){P.forEach(p=>updatePlayer(p,dt/n));updateBall(dt/n)}
+    updateParticles(dt);
+    if(state==='point'){pointTimer-=dt;if(pointTimer<=0){if(winner>=0)gameOver();else{state='play';setupServe()}}}
+  }
+  if(state!=='menu')draw();
+  requestAnimationFrame(frame);
+}
+function gameOver(){state='over';$('touch').classList.add('hide');$('hud').classList.add('hide');
+  $('overTitle').textContent=cfg.mode===1?(winner===0?'🏆 Vyhral si!':'CPU vyhralo'):'🏆 Vyhral Hráč '+(winner+1);
+  $('overScore').textContent=score[0]+' : '+score[1];$('over').classList.remove('hide')}
+function start(){['menu','over','pause','help'].forEach(id=>$(id).classList.add('hide'));$('hud').classList.remove('hide');
+  inp.forEach(o=>{o.l=o.r=o.j=o.h=0});buildTouch();if(isTouch)touchEl.classList.remove('hide');else touchEl.classList.add('hide');newGame()}
+function togglePause(){if(state==='play'||state==='point'){state='paused';$('pause').classList.remove('hide')}else if(state==='paused'){state='play';$('pause').classList.add('hide')}}
+function toMenu(){state='menu';['over','pause'].forEach(id=>$(id).classList.add('hide'));$('hud').classList.add('hide');touchEl.classList.add('hide');$('menu').classList.remove('hide');drawMenuBG()}
+function drawMenuBG(){ctx.drawImage(bg,0,0)}
+$('startBtn').onclick=start;$('againBtn').onclick=start;$('menuBtn').onclick=toMenu;$('quitBtn').onclick=toMenu;
+$('resumeBtn').onclick=togglePause;$('pauseBtn').onclick=togglePause;
+$('helpBtn').onclick=()=>$('help').classList.remove('hide');$('helpClose').onclick=()=>$('help').classList.add('hide');
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='play'||state==='point'))togglePause()});
+if(!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this}}
+drawMenuBG();requestAnimationFrame(frame);
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
