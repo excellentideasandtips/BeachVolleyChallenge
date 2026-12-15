@@ -1,452 +1,1188 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="sk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#0b2545">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg">
-<title>Beach Volley Challenge</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b7285">
+<title>Plážový volejbal – Manažér</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#0b2545;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
-#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-canvas{display:block;max-width:100vw;max-height:100vh;aspect-ratio:16/9;width:100vw;height:auto;background:#7ec8ff}
-@media (min-aspect-ratio:16/9){canvas{height:100vh;width:auto}}
-.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,20,40,.72);z-index:5;padding:12px}
-.hide{display:none!important}
-.panel{background:linear-gradient(160deg,#123a66,#0b2545);border:2px solid #ffb300;border-radius:18px;padding:16px 20px;max-width:560px;width:100%;text-align:center;box-shadow:0 10px 40px #0008;max-height:96vh;overflow:auto}
-.logo{width:110px;height:110px;filter:drop-shadow(0 0 14px #ff7a00)}
-h1{margin:4px 0 2px;font-size:30px;letter-spacing:1px;background:linear-gradient(#fff59d,#ff9800 60%,#e53935);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
-.sub{font-size:13px;color:#cfe3ff;margin-bottom:12px}
-.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
-button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:11px 16px;cursor:pointer;background:#e2ecff;color:#0b2545;min-height:44px}
-button.main{background:linear-gradient(#ffca28,#ff7a00);color:#3a1400}
-button.sel{outline:3px solid #ffca28;background:#fff}
-button:focus-visible{outline:3px solid #fff}
-.small{font-size:12px;color:#cfe3ff;line-height:1.5}
-#hud{position:fixed;top:6px;right:8px;z-index:4;display:flex;gap:6px}
-#hud button{padding:6px 12px;min-height:36px;background:rgba(255,255,255,.85)}
-#touch{position:fixed;inset:0;pointer-events:none;z-index:3}
-.tb{position:absolute;pointer-events:auto;width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.6);color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;bottom:14px}
-.tb.on{background:rgba(255,200,40,.6)}
-.tb.hit{width:84px;height:84px;background:rgba(255,120,0,.45);font-size:30px}
-table{margin:6px auto;border-collapse:collapse;font-size:13px}
-td{padding:3px 8px;text-align:left}
+/* ==========================================================
+   PLÁŽOVÝ VOLEJBAL – MANAŽÉR | štýly (letná paleta, kartový dizajn)
+   ========================================================== */
+:root{
+  --sand:#f7ecd2; --sand2:#efdcb4; --card:#fffdf7; --ink:#10303c; --muted:#5d7681;
+  --teal:#0fa3a3; --teal-d:#0b7285; --blue:#1d4e89; --coral:#ff6b4a; --gold:#f2b705;
+  --green:#2fb36d; --yellow:#f0b429; --red:#e5484d; --line:#e6d6ad; --r:16px;
+  --shadow:0 2px 10px rgba(16,48,60,.09);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);
+  background:linear-gradient(180deg,#bfeaf0 0,#dff3f1 140px,var(--sand) 330px) fixed;line-height:1.45;font-size:15px}
+button,select,input,textarea{font:inherit;color:inherit}
+h1,h2,h3,h4{margin:0 0 8px;line-height:1.2}
+h2{font-size:1.15rem} h3{font-size:1.02rem}
+small,.muted{color:var(--muted)}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+/* --- bočné menu (web) --- */
+.side{position:sticky;top:0;height:100vh;background:linear-gradient(180deg,var(--teal-d),var(--blue));color:#fff;padding:18px 12px;display:flex;flex-direction:column;gap:6px}
+.brand{font-weight:800;font-size:1.1rem;padding:6px 10px 14px;letter-spacing:.2px}
+.brand small{display:block;color:#cfeff2;font-weight:500}
+.navbtn{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:#e9fbfc;padding:11px 12px;border-radius:12px;cursor:pointer;text-align:left;font-weight:600}
+.navbtn:hover{background:rgba(255,255,255,.12)}
+.navbtn.active{background:#fff;color:var(--teal-d)}
+.navbtn .ic{font-size:1.25rem;width:26px;text-align:center}
+/* --- spodná lišta (mobil) --- */
+.bottom{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.bottom .navbtn{flex-direction:column;gap:0;justify-content:center;color:var(--muted);padding:6px 2px;font-size:.7rem;text-align:center;border-radius:10px}
+.bottom .navbtn .ic{font-size:1.35rem}
+.bottom .navbtn.active{background:#dff3f1;color:var(--teal-d)}
+main{padding:14px 16px 40px;max-width:1120px;width:100%;margin:0 auto}
+/* --- horná lišta --- */
+.topbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.topbar .club{font-weight:800;font-size:1.05rem;margin-right:auto}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:5px 11px;font-weight:700;font-size:.88rem;box-shadow:var(--shadow);white-space:nowrap}
+.chip.neg{color:var(--red)}
+.iconbtn{border:1px solid var(--line);background:#fff;border-radius:99px;width:38px;height:38px;cursor:pointer;font-size:1.1rem;box-shadow:var(--shadow)}
+/* --- karty --- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+.card>h2:first-child,.card>h3:first-child{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+.grid>.card{margin-bottom:0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{justify-content:space-between}
+.hero{background:linear-gradient(135deg,#0b7285 0,#1d9bb0 55%,#f2b705 140%);color:#fff;border:0}
+.hero h2{font-size:1.35rem} .hero small,.hero .muted{color:#e0f6f8}
+.hero .stat-row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.hero .pill{background:rgba(255,255,255,.18);border-radius:12px;padding:6px 12px;font-weight:700}
+.btn{border:0;border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--teal-d);color:#fff;transition:transform .08s,filter .15s}
+.btn:hover{filter:brightness(1.08)} .btn:active{transform:scale(.97)}
+.btn.cta{background:var(--coral);font-size:1.1rem;padding:14px 22px;width:100%;box-shadow:0 4px 14px rgba(255,107,74,.45)}
+.btn.sec{background:#e6f4f4;color:var(--teal-d)}
+.btn.warn{background:var(--red)}
+.btn:disabled{background:#c9c3b0;color:#fff;cursor:not-allowed;filter:none}
+.btn.sm{padding:6px 11px;font-size:.85rem;border-radius:10px}
+.badge{display:inline-block;border-radius:99px;padding:2px 9px;font-size:.78rem;font-weight:700;background:#e6f4f4;color:var(--teal-d)}
+.badge.red{background:#fde4e4;color:var(--red)} .badge.gold{background:#fff1c2;color:#8a6500} .badge.green{background:#dcf5e6;color:#1d7a47}
+/* --- pásy --- */
+.bar{height:10px;background:#ece4cb;border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;transition:width .4s}
+.bar.big{height:14px}
+.f-ok>i{background:linear-gradient(90deg,#2fb36d,#7bd389)} .f-mid>i{background:linear-gradient(90deg,#f0b429,#f6d365)} .f-high>i{background:linear-gradient(90deg,#e5484d,#ff8a6b)}
+.s-bar>i{background:linear-gradient(90deg,var(--teal),#47c9d1)}
+.xp-bar>i{background:linear-gradient(90deg,var(--blue),#5b9bd5)}
+.chem-bar>i{background:linear-gradient(90deg,#ff6b4a,#f2b705,#2fb36d)}
+.hero .bar{background:rgba(255,255,255,.25)} .hero .bar>i{background:#fff}
+/* --- turnaj / podmienky --- */
+.conds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.cond{background:#eaf7f7;border-radius:12px;padding:10px;text-align:center}
+.cond .ci{font-size:1.7rem;display:block}
+.cond b{display:block;font-size:.88rem} .cond small{display:block;font-size:.74rem;line-height:1.25;margin-top:2px}
+.cond.w1{background:#fff3d6} .cond.w2{background:#fde4e0}
+.prize{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-size:.8rem;text-align:center}
+.prize div{background:#fbf2d9;border-radius:10px;padding:6px 2px}
+.prize b{display:block}
+.tcard{border:2px solid transparent;cursor:default}
+.tcard.sel{border-color:var(--teal);box-shadow:0 0 0 3px rgba(15,163,163,.18)}
+.reco{background:#e9f6ec;border-left:4px solid var(--green);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:.9rem}
+.reco ul{margin:6px 0 0;padding-left:18px}
+.warnbox{background:#fff0e6;border-left:4px solid var(--coral);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:.88rem;color:#7a2d12}
+.hero .warnbox{background:rgba(255,255,255,.92)}
+/* --- pás dní --- */
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px;text-align:center;display:flex;flex-direction:column;gap:5px}
+.day.we{background:#fff7e0}
+.day.locked{background:linear-gradient(180deg,#fff1c2,#ffe28a)}
+.day .dn{font-weight:800}.day .di{font-size:1.6rem}
+.day select{width:100%;padding:6px 4px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:.78rem}
+.day .df{font-size:.72rem;color:var(--muted)}
+/* --- prepínače --- */
+.tact{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.seg{display:flex;background:#ece4cb;border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;border-radius:10px;padding:8px 4px;cursor:pointer;font-weight:600;font-size:.82rem}
+.seg button.on{background:#fff;color:var(--teal-d);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.lbl{font-weight:700;font-size:.85rem;margin-bottom:4px;display:block}
+/* --- hráči --- */
+.pcard h3{justify-content:space-between}
+.statrow{display:grid;grid-template-columns:96px 1fr 38px 34px;gap:8px;align-items:center;margin:7px 0}
+.statrow .v{font-weight:800;text-align:right}
+.plus{border:0;border-radius:9px;width:32px;height:30px;background:var(--green);color:#fff;font-weight:900;font-size:1.1rem;cursor:pointer}
+.plus:disabled{background:#d8d2bd;cursor:default}
+.perks{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.perk{background:#eef0ff;color:#33399b;border-radius:10px;padding:3px 8px;font-size:.78rem;font-weight:600}
+/* --- areál --- */
+.pips{display:flex;gap:3px;margin:6px 0}.pips i{flex:1;height:8px;border-radius:4px;background:#e6dcc0}.pips i.on{background:var(--teal)}
+.cmp{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;background:#f3f9f9;border-radius:10px;padding:8px;margin:5px 0;font-size:.85rem}
+.cmp .a{text-align:center;color:var(--muted)}.cmp .b{text-align:center;font-weight:800;color:var(--green)}
+/* --- tabuľky --- */
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:7px 6px;text-align:left;border-bottom:1px solid #efe5c9}
+th{font-size:.78rem;color:var(--muted);text-transform:uppercase}
+td.n,th.n{text-align:right}
+tr.me td{font-weight:800;background:#e6f7f7}
+tr.promo td:first-child{box-shadow:inset 4px 0 var(--green)} tr.releg td:first-child{box-shadow:inset 4px 0 var(--red)} tr.champ td:first-child{box-shadow:inset 4px 0 var(--gold)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;margin-top:8px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+/* --- denník, súhrn --- */
+.diary-day{display:grid;grid-template-columns:42px 1fr;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);opacity:0;animation:fadeUp .45s forwards}
+.diary-day:last-child{border-bottom:0}
+.diary-day .dd{font-weight:800;background:var(--teal-d);color:#fff;border-radius:10px;text-align:center;padding:6px 0;height:fit-content}
+.diary-day ul{margin:0;padding:0;list-style:none}.diary-day li{padding:2px 0;font-size:.9rem}
+li.good{color:#1d7a47} li.bad{color:var(--red);font-weight:600} li.match{font-weight:600}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}
+.kpi{background:#f3f9f9;border-radius:12px;padding:10px;text-align:center}.kpi b{display:block;font-size:1.15rem}.kpi small{font-size:.75rem}
+.pos{color:#1d7a47;font-weight:700}.neg{color:var(--red);font-weight:700}
+.season-end{background:linear-gradient(135deg,#fff1c2,#ffe28a);border-radius:12px;padding:12px;margin:10px 0;font-weight:600}
+.tbl-fin td:last-child{text-align:right}
+/* --- prehrávač zápasu --- */
+.mlist{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.mitem{background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px;text-align:left;cursor:pointer}
+.mitem.sel{border-color:var(--teal)} .mitem.win{border-left:6px solid var(--green)} .mitem.loss{border-left:6px solid var(--red)}
+.mitem b{display:block}
+.scoreboard{width:100%;text-align:center}
+.scoreboard td,.scoreboard th{text-align:center;font-size:1rem}.scoreboard td:first-child,.scoreboard th:first-child{text-align:left}
+.scoreboard .live{background:#fff1c2;font-weight:800}
+.scoreboard .pts{font-size:1.6rem;font-weight:900}
+.ctrl{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.ctrl .btn{padding:7px 12px}.ctrl .btn.on{background:var(--coral)}
+.feed{list-style:none;margin:8px 0 0;padding:0;max-height:340px;overflow:auto}
+.feed li{padding:6px 10px;border-radius:9px;margin-bottom:4px;font-size:.88rem;background:#f3f9f9;border-left:4px solid var(--green)}
+.feed li.opp{background:#fdf0ec;border-left-color:var(--coral)}
+.feed li.setend{background:#fff1c2;border-left-color:var(--gold);font-weight:700;text-align:center}
+.fatwrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:8px 0}
+.mini{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:.8rem;text-align:center;margin-top:6px}
+.mini div{background:#f3f9f9;border-radius:8px;padding:4px}
+/* --- modal, toast --- */
+.modal{position:fixed;inset:0;background:rgba(10,30,40,.55);z-index:50;display:none;align-items:flex-start;justify-content:center;padding:20px 12px;overflow:auto}
+.modal.open{display:flex}
+.modal .box{background:var(--card);border-radius:18px;padding:18px;width:100%;max-width:560px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.modal input[type=text],.modal textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:8px}
+.modal textarea{min-height:90px;font-family:monospace;font-size:.78rem}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#10303c;color:#fff;padding:10px 18px;border-radius:99px;z-index:60;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+/* --- responzivita --- */
+@media(max-width:899px){
+  .app{grid-template-columns:minmax(0,1fr)}.side{display:none}.bottom{display:flex}
+  main{padding:10px 10px 96px}
+  .toast{bottom:100px}
+}
+@media(max-width:700px){
+  .days{grid-template-columns:repeat(2,minmax(0,1fr))}.day:last-child{grid-column:span 2}
+  .conds{grid-template-columns:1fr}.cond{display:grid;grid-template-columns:44px 1fr;text-align:left;align-items:center;gap:0 8px}.cond .ci{grid-row:span 2}
+  .statrow{grid-template-columns:84px 1fr 34px 34px}
+}
 </style>
 </head>
 <body>
-<div id="wrap"><canvas id="c" width="960" height="540" aria-label="Beach Volley Challenge"></canvas></div>
-
-<div id="hud" class="hide"><button id="pauseBtn" type="button">⏸</button></div>
-<div id="touch" class="hide"></div>
-
-<div id="menu" class="overlay">
-  <div class="panel">
-    <img class="logo" src="icon.svg" alt="Ohnivá volejbalová lopta">
-    <h1>BEACH VOLLEY CHALLENGE</h1>
-    <div class="sub">Arkádový plážový volejbal 1 proti 1</div>
-    <div class="small">Režim</div>
-    <div class="row" id="modeRow">
-      <button type="button" data-mode="1" class="sel">👤 1 hráč</button>
-      <button type="button" data-mode="2">👥 2 hráči</button>
-    </div>
-    <div id="diffBox">
-      <div class="small">Náročnosť počítača</div>
-      <div class="row" id="diffRow">
-        <button type="button" data-diff="0">Easy</button>
-        <button type="button" data-diff="1" class="sel">Medium</button>
-        <button type="button" data-diff="2">Hard</button>
-      </div>
-    </div>
-    <div class="small">Hra do</div>
-    <div class="row" id="ptsRow">
-      <button type="button" data-pts="11">11</button>
-      <button type="button" data-pts="15" class="sel">15</button>
-      <button type="button" data-pts="21">21</button>
-    </div>
-    <div class="row"><button type="button" class="main" id="startBtn">▶ HRAŤ</button><button type="button" id="helpBtn">Ovládanie</button></div>
-    <div class="small">Mobil: otoč telefón na šírku.</div>
+<div class="app">
+  <aside class="side" id="sideNav"></aside>
+  <div>
+    <main>
+      <div class="topbar" id="topbar"></div>
+      <section id="view"></section>
+    </main>
   </div>
 </div>
-
-<div id="help" class="overlay hide">
-  <div class="panel">
-    <h1 style="font-size:24px">Ovládanie</h1>
-    <table>
-      <tr><td></td><td><b>Hráč 1</b></td><td><b>Hráč 2</b></td></tr>
-      <tr><td>Pohyb</td><td>A / D</td><td>← / →</td></tr>
-      <tr><td>Výskok</td><td>W</td><td>↑</td></tr>
-      <tr><td>Úder</td><td>Medzerník</td><td>Enter</td></tr>
-    </table>
-    <p class="small"><b>Úder:</b> podrž tlačidlo na nabitie sily a pusti v správnej chvíli, keď je lopta pri tebe.<br>
-    Krátko = jemná nahrávka, dlhšie = silný úder. Príliš silný úder môže skončiť v aute.<br>
-    <b>Smeč:</b> vyskoč pri sieti a udri loptu nad hlavou. 🔥 Plný náboj = ohnivý smeč.<br>
-    Každá strana má max. 3 dotyky. Lopta na zemi = bod súpera.<br>
-    Mobil: ◀ ▶ pohyb, ⬆ výskok, 🏐 úder (podrž a pusti).</p>
-    <div class="row"><button type="button" class="main" id="helpClose">OK</button></div>
-  </div>
-</div>
-
-<div id="pause" class="overlay hide">
-  <div class="panel">
-    <h1 style="font-size:26px">Pauza</h1>
-    <div class="row"><button type="button" class="main" id="resumeBtn">▶ Pokračovať</button><button type="button" id="quitBtn">Menu</button></div>
-  </div>
-</div>
-
-<div id="over" class="overlay hide">
-  <div class="panel">
-    <img class="logo" src="icon.svg" alt="">
-    <h1 id="overTitle" style="font-size:26px">Víťaz</h1>
-    <div class="sub" id="overScore"></div>
-    <div class="row"><button type="button" class="main" id="againBtn">↻ Odveta</button><button type="button" id="menuBtn">Menu</button></div>
-  </div>
-</div>
+<nav class="bottom" id="bottomNav"></nav>
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<div class="toast" id="toast"></div>
 
 <script>
-(()=>{'use strict';
-const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-const W=960,H=540,GROUND=468,NETX=480,NETTOP=318,LINE_L=40,LINE_R=920;
-const G_PLAYER=1700,G_BALL=760,BR=17;
-const $=id=>document.getElementById(id);
+/* ============================================================================
+   PLÁŽOVÝ VOLEJBAL – MANAŽÉR (offline, jeden hráč)
+   Moduly: 1 Konfigurácia | 2 Pomocné funkcie | 3 Továreň stavu | 4 Engine zápasu |
+           5 Týždenná simulácia | 6 Akcie hráča | 7 Úložisko | 8 UI
+   ============================================================================ */
+(function(){
+'use strict';
 
-// ---------- settings ----------
-let cfg={mode:1,diff:1,pts:15};
-function pick(rowId,attr,key){$(rowId).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$(rowId).children].forEach(x=>x.classList.toggle('sel',x===b));cfg[key]=Number(b.dataset[attr]);$('diffBox').classList.toggle('hide',cfg.mode===2)})}
-pick('modeRow','mode','mode');pick('diffRow','diff','diff');pick('ptsRow','pts','pts');
+/* ============================== 1. KONFIGURÁCIA ============================== */
+const CFG={SAVE_KEY:'bvm_save_v1',SEASON_WEEKS:12,TEAMS:10,PROMO:3,RELEG:3,MAX_LEVEL:10};
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const DAY_SHORT={Mon:'Po',Tue:'Ut',Wed:'St',Thu:'Št',Fri:'Pi',Sat:'So',Sun:'Ne'};
+const DAY_FULL={Mon:'Pondelok',Tue:'Utorok',Wed:'Streda',Thu:'Štvrtok',Fri:'Piatok',Sat:'Sobota',Sun:'Nedeľa'};
+const STATS=['serve','receive','attack','defense','block','stamina'];
+const STAT_LABEL={serve:'Podanie',receive:'Príjem',attack:'Útok',defense:'Obrana',block:'Blok',stamina:'Kondícia'};
+const STAT_LONG={serve:'Podanie',receive:'Príjem podania',attack:'Útok / smeč',defense:'Obrana v poli',block:'Blok',stamina:'Kondícia'};
+const STAT_ICON={serve:'🎯',receive:'🛡️',attack:'💥',defense:'🤸',block:'🧱',stamina:'🫀'};
+const SECOND={serve:'attack',receive:'defense',attack:'serve',defense:'receive',block:'defense',stamina:'defense'}; // vedľajšia štatistika pri tréningu
 
-// ---------- state ----------
-let P=[],ball,score,server,state='menu',touches,lastTouch,lastSide,pointTimer,msg,msgT,particles=[],shake=0,time=0,winner=-1;
-function mkPlayer(side){return{side,x:side?720:240,y:GROUND,vx:0,vy:0,face:side?-1:1,charging:false,charge:0,swing:0,swingPow:0,hitDone:false,anim:0,
-  shirt:side?'#e53935':'#1e88e5',shorts:side?'#8e0000':'#0d47a1',hair:side?'#3e2723':'#f9a825',skin:side?'#c68642':'#f1c27d',
-  ai:{t:0,targetX:side?720:240,react:0}}}
-function newGame(){P=[mkPlayer(0),mkPlayer(1)];score=[0,0];server=0;particles=[];winner=-1;setupServe();state='play'}
-function setupServe(){
-  P.forEach(p=>{p.x=p.side?720:240;p.y=GROUND;p.vx=p.vy=0;p.charging=false;p.charge=0;p.swing=0});
-  const s=P[server];s.x=server?860:100;
-  ball={x:s.x+(server?-14:14),y:GROUND-118,vx:0,vy:0,spin:0,held:true,fire:0,trail:[]};
-  touches=[0,0];lastTouch=-1;lastSide=-1;pointTimer=0;P[1].ai.t=1.1;
-  showMsg((server===0?name(0):name(1))+' podáva',1.2);
+/* Denné aktivity */
+const ACTS={};
+STATS.forEach(s=>{ACTS['train_'+s]={id:'train_'+s,label:'Tréning: '+STAT_LONG[s],icon:STAT_ICON[s],kind:'train',stat:s};});
+ACTS.train_chemistry={id:'train_chemistry',label:'Tréning súhry',icon:'🤝',kind:'chem'};
+ACTS.recovery={id:'recovery',label:'Regenerácia',icon:'🧖',kind:'rec'};
+ACTS.rest={id:'rest',label:'Voľno',icon:'😴',kind:'rest'};
+
+/* Taktika */
+const TACT_OPTS={
+  serveMode:{label:'Podanie',opts:[['safe','Bezpečné'],['balanced','Vyvážené'],['risky','Riskantné']]},
+  defenseMode:{label:'Obrana',opts:[['block','Blok'],['field','Hra v poli']]},
+  paceMode:{label:'Tempo',opts:[['save','Šetriť sily'],['normal','Normálne'],['all_out','Naplno']]}
+};
+const SERVE_POW={safe:0.92,balanced:1,risky:1.12}, SERVE_ERR={safe:0.04,balanced:0.08,risky:0.15}, ACE_BONUS={safe:-0.015,balanced:0,risky:0.03};
+const WIND_SERVE_ERR=[{safe:0,balanced:0,risky:0},{safe:0,balanced:0.01,risky:0.03},{safe:0.01,balanced:0.04,risky:0.10}];
+const WIND_ATT_ERR=[0,0.01,0.04];
+const PACE_PERF={save:0.96,normal:1,all_out:1.05}, PACE_FAT={save:0.8,normal:1,all_out:1.3};
+
+/* Počasie */
+const WIND={light:{lvl:0,icon:'🍃',label:'Slabý vietor',fx:'Ideálne pre riskantné podania a vysoké útoky.'},
+  moderate:{lvl:1,icon:'🌬️',label:'Mierny vietor',fx:'Mierne vyššia chybovosť riskantných podaní.'},
+  strong:{lvl:2,icon:'💨',label:'Silný vietor',fx:'Riskantné podania a vysoké útoky často končia v aute, príjem je ťažší. Vyhráva bezpečná hra a perk Čitateľ vetra.'}};
+const HEAT={pleasant:{icon:'😎',label:'Príjemne',mul:1,fx:'Bežný prírastok únavy.'},
+  warm:{icon:'☀️',label:'Teplo',mul:1.15,fx:'+15 % únavy v zápase.'},
+  high:{icon:'🥵',label:'Horúčava',mul:1.45,fx:'+45 % únavy v zápase; pomáha Regeneračná zóna a Kondícia.'}};
+const SAND={firm:{icon:'🟫',label:'Pevný piesok',mul:0.92,fx:'Rýchly povrch: o niečo silnejší útok, −8 % únavy.'},
+  standard:{icon:'🏖️',label:'Štandardný piesok',mul:1,fx:'Neutrálne podmienky.'},
+  deep:{icon:'🏜️',label:'Hlboký piesok',mul:1.25,fx:'Slabší výskok a blok, +25 % únavy.'}};
+
+/* Perky */
+const PERKS={
+  wind_reader:{name:'Čitateľ vetra',icon:'🌬️',desc:'Polovičné tresty za vietor pri podaní a útoku, menšie problémy s príjmom.'},
+  iron_lungs:{name:'Železné pľúca',icon:'🫁',desc:'Až −12 % prírastku únavy.'},
+  ace_machine:{name:'Esá na objednávku',icon:'💥',desc:'Silnejšie podanie a vyššia šanca na eso.'},
+  wall:{name:'Múr na sieti',icon:'🧱',desc:'+6 % k bloku.'},
+  sand_fox:{name:'Pieskový líška',icon:'🦊',desc:'Hlboký piesok ho trápi o polovicu menej.'},
+  clutch:{name:'Chladná hlava',icon:'🧊',desc:'V koncovke setu +5 % výkon.'},
+  quick_recovery:{name:'Rýchla regenerácia',icon:'🔋',desc:'Regenerácia je o 4 % účinnejšia.'}
+};
+
+/* Ligy, sponzori, odmeny */
+const TIER={
+  1:{name:'Elitná liga',base:[66,84],sponsor:550,prize:[3000,2000,1400,600],mul:1.7},
+  2:{name:'Pro liga',base:[54,70],sponsor:350,prize:[2000,1400,900,400],mul:1.3},
+  3:{name:'Amatérska liga',base:[40,56],sponsor:200,prize:[1200,800,500,200],mul:1}
+};
+const WIN_BONUS=60;
+const PRIZE={1:{money:1500,pts:120},2:{money:900,pts:80},3:{money:500,pts:50},4:{money:500,pts:50},5:{money:150,pts:15}};
+const PLACE_LABEL={1:'1. miesto',2:'2. miesto',3:'3. miesto',4:'4. miesto',5:'5.–8. miesto'};
+const TTYPES=[
+  {typeId:'city',name:'Mestský pohár',fee:60,rewardMul:0.8,pointsMul:0.8,fieldOffset:-3,note:'Slabšie obsadenie a lacné štartovné.'},
+  {typeId:'regional',name:'Regionálna séria',fee:150,rewardMul:1,pointsMul:1,fieldOffset:0,note:'Vyvážené obsadenie a odmeny.'},
+  {typeId:'national',name:'Národný Grand Prix',fee:300,rewardMul:1.5,pointsMul:1.3,fieldOffset:5,note:'Silné obsadenie, vysoké odmeny aj body.'}
+];
+const VENUES=['Zlaté Piesky – Bratislava','Šamorín – Aqua','Trnava – Kamenný mlyn','Košice – Anička','Žilina – Rosinky','Nitra – Zobor Beach','Piešťany – Kúpeľný ostrov','Poprad – Veľká','Senec – Slnečné jazerá','Banská Bystrica – Laskomerské'];
+const TEAM_NAMES=['Piesoční Vlci','Modrá Vlna','Slnečné Duny','Plážoví Racci','Tropic Smash','Pobrežní Orly','Korálový Útes','Zlatý Piesok','Vlnolam','Príboj Team','Palmový Blok','Mušľa Volley','Dunajskí Žraloky','Letný Servis','Kokosový Smeč','Slaný Vietor','Havajskí Ježkovia','Tyrkysový Múr','Pieskové Líšky','Horúci Ulievok','Lagúna Crew','Západ Slnka'];
+const FIRST_NAMES=['Peter','Jozef','Martin','Michal','Lukáš','Dávid','Filip','Adam','Matej','Samuel','Patrik','Roman','Erik','Šimon','Oliver','Viktor'];
+const ROUND_LABEL={QF:'Štvrťfinále',SF:'Semifinále',F:'Finále',B:'O 3. miesto'};
+
+/* Vplyv areálu (úrovne 1..10) */
+const FAC={
+  courtsLevel:{name:'Tréningové kurty',icon:'🏐',desc:'Vyšší zisk z tréningu schopností a nižšia únava z tréningu.'},
+  recoveryZoneLevel:{name:'Regeneračná zóna',icon:'🧖',desc:'Silnejšia regenerácia a lepšia odolnosť voči horúčave.'},
+  gymLevel:{name:'Posilňovňa',icon:'🏋️',desc:'Rýchlejší rast kondície a nižšia únava v zápasoch.'},
+  physioLevel:{name:'Fyzioterapeut',icon:'🩺',desc:'Nižšia šanca na zranenie a rýchlejšie hojenie.'}
+};
+const FX={
+  trainGain:l=>1.2+(l-1)*(0.8/9),
+  trainFatMul:l=>1-l*0.015,
+  recDelta:l=>22+(l-1)*(8/9),
+  heatMitig:l=>l*0.04,
+  matchFatMul:l=>1-l*0.01,
+  injuryMul:l=>1-l*0.05,
+  healDays:l=>l>=5?2:3
+};
+const facCost=l=>Math.round((300+l*l*60)/10)*10;   // cena vylepšenia z úrovne l na l+1
+const facUpkeep=l=>10+8*l;                          // týždenná údržba
+const salary=p=>100+10*p.level;                     // týždenný plat hráča
+
+/* ============================= 2. POMOCNÉ FUNKCIE ============================ */
+const U={
+  clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),
+  rnd:()=>Math.random(),
+  rint:(a,b)=>Math.floor(Math.random()*(b-a+1))+a,
+  pick:a=>a[Math.floor(Math.random()*a.length)],
+  shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;},
+  wpick(items,w){let t=w.reduce((x,y)=>x+y,0),r=Math.random()*t;for(let i=0;i<items.length;i++){r-=w[i];if(r<=0)return items[i];}return items[items.length-1];},
+  eur:n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0')+'\u00a0€',
+  f1:n=>(Math.round(n*10)/10).toFixed(1).replace('.',','),
+  esc:s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
+  clone:o=>JSON.parse(JSON.stringify(o)),
+  sgn:n=>(n>=0?'+':'−')+U.f1(Math.abs(n))
+};
+const avg=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
+const fn=p=>String(p.name||'Hráč').split(' ')[0];
+/* Multiplikátor únavy podľa zadania */
+const fatMul=f=>f<=50?1:(f<=75?1-(f-50)*0.004:0.90-(f-75)*0.012);
+const fatClass=f=>f<=50?'f-ok':(f<=75?'f-mid':'f-high');
+
+/* ============================== 3. TOVÁREŇ STAVU ============================= */
+function mkPlayer(id,name,stats,perks){
+  return {id,name,level:1,xp:0,skillPoints:0,fatigue:0,injuryWeeks:0,healDays:0,injuredWeek:0,stats:Object.assign({},stats),perks:perks.slice()};
 }
-function name(i){return cfg.mode===1?(i===0?'Ty':'CPU'):'Hráč '+(i+1)}
-function showMsg(t,d){msg=t;msgT=d}
+function rivalStrength(r){return avg(STATS.map(s=>r.stats[s]));}
+function makeRival(i,tier,name){
+  const [lo,hi]=TIER[tier].base, base=lo+(hi-lo)*(i/8)*0.8+U.rnd()*(hi-lo)*0.2;
+  const spec=U.pick(STATS), stats={};
+  STATS.forEach(s=>{stats[s]=U.clamp(Math.round((base+U.rint(-6,6)+(s===spec?6:0))*10)/10,10,95);});
+  return {id:'r'+(i+1),name,stats,strength:0,points:0,wins:0,losses:0,names:U.shuffle(FIRST_NAMES).slice(0,2)};
+}
+function makeRivals(tier){
+  const names=U.shuffle(TEAM_NAMES).slice(0,CFG.TEAMS-1);
+  return names.map((n,i)=>{const r=makeRival(i,tier,n);r.strength=rivalStrength(r);return r;});
+}
+function randWeather(){
+  return {wind:U.wpick(['light','moderate','strong'],[40,38,22]),heat:U.wpick(['pleasant','warm','high'],[35,40,25]),sand:U.wpick(['firm','standard','deep'],[30,45,25])};
+}
+function defaultSchedule(){return {Mon:'train_receive',Tue:'train_attack',Wed:'recovery',Thu:'train_chemistry',Fri:'recovery',Sat:'recovery',Sun:'recovery'};}
+function prepareWeek(st){
+  const wk=st.club.seasonWeek, tm=TIER[st.club.leagueTier].mul, venues=U.shuffle(VENUES);
+  st.tournaments=TTYPES.map((t,i)=>{
+    const rm=t.rewardMul*tm, prizes={};
+    Object.keys(PRIZE).forEach(k=>{prizes[k]={money:Math.round(PRIZE[k].money*rm/10)*10,pts:Math.round(PRIZE[k].pts*t.pointsMul)};});
+    return {id:`s${st.season}w${wk}_${t.typeId}`,typeId:t.typeId,name:t.name,venue:venues[i],note:t.note,fee:Math.round(t.fee*tm/10)*10,
+      rewardMul:rm,pointsMul:t.pointsMul,fieldOffset:t.fieldOffset,weather:randWeather(),prizes};
+  });
+  const prev=st.weekPlan;
+  const reg=st.tournaments[1];
+  st.weekPlan={weekNumber:wk,selectedTournamentId:(st.club.money>=reg.fee?reg.id:null),
+    tactic:prev?prev.tactic:{serveMode:'balanced',defenseMode:'block',paceMode:'normal'},
+    schedule:prev?prev.schedule:defaultSchedule(),weatherForecast:null};
+  syncForecast(st);
+}
+function syncForecast(st){
+  const t=st.tournaments.find(x=>x.id===st.weekPlan.selectedTournamentId);
+  st.weekPlan.weatherForecast=t?Object.assign({},t.weather):{wind:'light',heat:'warm',sand:'standard'};
+}
+function newGame(){
+  const st={
+    version:1,season:1,
+    club:{teamId:'me',clubName:'Plážový klub Bratislava',money:2500,trophies:0,rankingPoints:0,seasonWeek:1,leagueTier:3,chemistry:40,wins:0,losses:0},
+    facilities:{courtsLevel:1,recoveryZoneLevel:1,gymLevel:1,physioLevel:1},
+    players:[
+      mkPlayer('p1','Marek Novák',{serve:48,receive:42,attack:52,defense:44,block:40,stamina:46},['wind_reader']),
+      mkPlayer('p2','Tomáš Kováč',{serve:42,receive:48,attack:44,defense:50,block:46,stamina:48},['iron_lungs'])
+    ],
+    weekPlan:null,tournaments:[],rivals:makeRivals(3),weekLogs:[],matchResults:[],lastSummary:null,seasonHistory:[]
+  };
+  prepareWeek(st);
+  return st;
+}
 
-// ---------- input ----------
-const keys={};
-const map={KeyA:[0,'l'],KeyD:[0,'r'],KeyW:[0,'j'],Space:[0,'h'],ArrowLeft:[1,'l'],ArrowRight:[1,'r'],ArrowUp:[1,'j'],Enter:[1,'h'],NumpadEnter:[1,'h']};
-const inp=[{l:0,r:0,j:0,h:0},{l:0,r:0,j:0,h:0}];
-addEventListener('keydown',e=>{
-  if(e.code==='Escape'||e.code==='KeyP'){togglePause();return}
-  let m=map[e.code];if(!m)return;e.preventDefault();
-  if(cfg.mode===1){ // single player: both key sets control human
-    if(m[0]===1&&!['ArrowLeft','ArrowRight','ArrowUp','Enter','NumpadEnter'].includes(e.code))return; m=[0,m[1]];
+/* Odvodené hodnoty */
+const myStrength=st=>avg(st.players.flatMap(p=>STATS.map(s=>p.stats[s])));
+const chemF=chem=>0.92+U.clamp(chem,0,100)/100*0.16;        // vplyv chémie na výkon (0,92..1,08)
+function standings(st){
+  const rows=st.rivals.map(r=>({id:r.id,name:r.name,points:r.points,wins:r.wins,losses:r.losses,strength:rivalStrength(r),isMe:false}));
+  rows.push({id:'me',name:st.club.clubName,points:st.club.rankingPoints,wins:st.club.wins,losses:st.club.losses,strength:myStrength(st),isMe:true});
+  return rows.sort((a,b)=>b.points-a.points||b.wins-a.wins||a.name.localeCompare(b.name));
+}
+const rankOf=st=>standings(st).findIndex(r=>r.isMe)+1;
+
+/* ============================ 4. ENGINE ZÁPASU =============================== */
+/* Efektívna schopnosť hráča = štatistika × únava × zranenie */
+function pEff(p,s){return p.stats[s]*fatMul(p.fatigue)*(p.injuryWeeks>=2?0.6:(p.injuryWeeks===1?0.78:1));}
+const tStat=(T,s)=>(pEff(T.players[0],s)+pEff(T.players[1],s))/2;
+const perkFrac=(T,id)=>T.players.filter(p=>p.perks.includes(id)).length/2;
+const clutchF=T=>1+0.05*perkFrac(T,'clutch');
+
+/* Prírastok únavy hráča za jednu výmenu (horúčava, piesok, tempo, kondícia, perky, posilňovňa) */
+function fatPerRally(p,T,env){
+  const pace=PACE_FAT[T.tactic.paceMode];
+  const mit=U.clamp(FX.heatMitig(T.recLevel)+(p.stats.stamina-50)*0.004,-0.2,0.7);
+  const heat=1+(HEAT[env.heat].mul-1)*(1-mit);
+  let sand=SAND[env.sand].mul;
+  if(env.sand==='deep')sand=1+0.25*(1-0.5*(p.perks.includes('sand_fox')?1:0)-U.clamp((p.stats.stamina-50)*0.004,0,0.4));
+  const stam=U.clamp(1-(p.stats.stamina-50)*0.005,0.7,1.3);
+  const iron=p.perks.includes('iron_lungs')?0.88:1;
+  return 0.16*pace*heat*sand*stam*iron*FX.matchFatMul(T.gymLevel);
+}
+
+/* Komentáre výmen */
+function commentary(type,c){
+  const P=U.pick;
+  switch(type){
+    case 'ace':return P([`${c.s} podáva eso! ${c.r} sa k lopte ani nedostal.`,`Plachtiace podanie od ${c.s} – ${c.r} len bezmocne sleduje loptu.`,`Eso! ${c.s} trafil presne do rohu.`]);
+    case 'serveError':return c.wind>0&&U.rnd()<0.6?P([`${c.s} podáva a vietor odnáša loptu mimo kurtu.`,`Vietor zahral loptu do autu po podaní ${c.s}.`]):P([`${c.s} podáva do siete.`,`${c.s} podanie mimo kurtu.`,`Chyba v podaní – ${c.s} si nechal ujsť koncentráciu.`]);
+    case 'attackError':return c.wind===2&&U.rnd()<0.6?`Vietor zrazil loptu – ${c.a} útočí mimo kurt.`:P([`${c.a} smečuje do autu.`,`${c.a} útočí do siete.`,`${c.a} zle odhadol smeč – lopta mimo.`]);
+    case 'block':return P([`${c.d} blokuje! Múr na sieti.`,`Stopblok od ${c.d}!`,`${c.d} zastavuje smeč na sieti.`]);
+    case 'kill':return c.dug>0?P([`Dlhá výmena (${c.dug+1} útokov) – ${c.a} napokon rozhoduje smečom.`,`Fantastická obrana a ${c.a} zakončuje ulievkou.`,`Po dlhej výmene ${c.a} nachádza voľné miesto.`]):P([`${c.a} efektne zakončuje po presnej prihrávke.`,`${c.a} diagonálou prechádza cez blok.`,`${c.a} smečuje po čiare – bod.`]);
+    default:return `Nekonečná výmena končí chybou – bod pre ${c.t}.`;
   }
-  inp[m[0]][m[1]]=1});
-addEventListener('keyup',e=>{let m=map[e.code];if(!m)return;if(cfg.mode===1)m=[0,m[1]];inp[m[0]][m[1]]=0});
-addEventListener('blur',()=>inp.forEach(o=>{o.l=o.r=o.j=o.h=0}));
+}
 
-// touch buttons
-const touchEl=$('touch');
-function buildTouch(){
-  touchEl.replaceChildren();
-  const add=(pl,k,label,style,cls)=>{const b=document.createElement('div');b.className='tb'+(cls?' '+cls:'');b.textContent=label;Object.assign(b.style,style);
-    const on=e=>{e.preventDefault();inp[pl][k]=1;b.classList.add('on')},off=e=>{e.preventDefault();inp[pl][k]=0;b.classList.remove('on')};
-    b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off);touchEl.append(b)};
-  if(cfg.mode===1){
-    add(0,'l','◀',{left:'14px'});add(0,'r','▶',{left:'96px'});
-    add(0,'j','⬆',{right:'112px'});add(0,'h','🏐',{right:'14px',bottom:'8px'},'hit');
+/* Kompresia rozdielov síl (aby sa rozdiely medzi tímami neprejavili príliš strmo) */
+const cmpA=x=>50+(x-50)*0.33, cmpD=x=>50+(x-50)*0.5;
+
+/* Jedna výmena. S = podávajúci tím, R = prijímajúci tím. Vracia {winner:'srv'|'rcv',type,text}. */
+function playRally(S,R,env,late){
+  const W=WIND[env.wind].lvl;
+  const sWR=perkFrac(S,'wind_reader')>0, rWR=perkFrac(R,'wind_reader')>0;
+  const mode=S.tactic.serveMode;
+  const sP=PACE_PERF[S.tactic.paceMode]*chemF(S.chem)*(late?clutchF(S):1);
+  const rP=PACE_PERF[R.tactic.paceMode]*chemF(R.chem)*(late?clutchF(R):1);
+  const sP_=U.pick(S.players), rP_=U.pick(R.players);
+  const ctx={s:fn(sP_),r:fn(rP_),wind:W};
+  const res=(team,type,extra)=>({winner:team===S?'srv':'rcv',type,text:commentary(type,Object.assign({},ctx,extra||{}))});
+
+  /* Fáza podania a príjmu */
+  let servePow=tStat(S,'serve')*SERVE_POW[mode]*sP*(1+0.04*perkFrac(S,'ace_machine'));
+  if(W===2&&mode==='safe')servePow*=1.04;
+  const errC=SERVE_ERR[mode]+WIND_SERVE_ERR[W][mode]*(sWR?0.5:1);
+  const recvMod=W===2?(rWR?0.98:0.93):(W===1?(rWR?1:0.98):1);
+  const recvPow=tStat(R,'receive')*rP*recvMod*(1+0.002*(R.chem-50)/10);
+  if(U.rnd()<errC)return res(R,'serveError');
+  const aceC=U.clamp(0.035+(servePow-recvPow)*0.003+ACE_BONUS[mode]+0.02*perkFrac(S,'ace_machine'),0.01,0.22);
+  if(U.rnd()<aceC)return res(S,'ace');
+  const q=U.clamp(0.55+(recvPow-servePow)*0.008+(U.rnd()-0.5)*0.4,0,1);   // kvalita príjmu
+  const poor=q<0.25;
+
+  /* Fáza útoku a obrany – striedanie výmen útok/obrana */
+  let att=R,def=S,first=true,dug=0;
+  for(let n=0;n<6;n++){
+    const aWR=perkFrac(att,'wind_reader')>0;
+    const sandAtt=env.sand==='deep'?1-0.04*(1-0.5*perkFrac(att,'sand_fox')):(env.sand==='firm'?1.02:1);
+    const sandBlk=env.sand==='deep'?0.92+0.04*perkFrac(def,'sand_fox'):1;
+    const aPerf=PACE_PERF[att.tactic.paceMode]*chemF(att.chem)*(late?clutchF(att):1);
+    const dPerf=PACE_PERF[def.tactic.paceMode]*chemF(def.chem)*(late?clutchF(def):1);
+    const attackPow=cmpA(tStat(att,'attack')*aPerf*sandAtt*(first?(0.85+0.3*q):0.97));
+    const blockEff=tStat(def,'block')*sandBlk*(1+0.06*perkFrac(def,'wall'));
+    const defEff=tStat(def,'defense');
+    const blockMode=def.tactic.defenseMode==='block';
+    const defensePow=cmpD((blockMode?0.5*blockEff+0.5*defEff*0.97:0.2*blockEff+0.8*defEff*1.12)*dPerf);
+    const aName=fn(U.pick(att.players)), dName=fn(U.pick(def.players));
+    const ex={a:aName,d:dName,dug,t:att.name};
+    const aErr=0.05+WIND_ATT_ERR[W]*(aWR?0.5:1)+(first&&poor?0.06:0);
+    if(U.rnd()<aErr)return res(def,'attackError',ex);
+    const bC=blockMode?U.clamp(0.045+(blockEff-tStat(att,'attack'))*0.002,0.01,0.14):0.015;
+    if(U.rnd()<bC)return res(def,'block',ex);
+    /* pravdepodobnosť zakončenia útoku podľa zadania: clamp(0.50 + (attackPower - defensePower)*0.008, 0.25, 0.75) */
+    const pAtt=U.clamp(0.50+(attackPow-defensePow)*0.008,0.25,0.75);
+    if(U.rnd()<pAtt)return res(att,'kill',ex);
+    dug++;first=false;[att,def]=[def,att];
+  }
+  return res(U.rnd()<0.5?att:def,'rally',{t:(U.rnd()<0.5?att:def).name});
+}
+
+/* Simulácia celého zápasu. A = môj tím, B = súper. Mení únavu hráčov v A aj B. */
+function simulateMatch(A,B,env){
+  const rallies=[],sets=[],won=[0,0],stats={aces:[0,0],blocks:[0,0],kills:[0,0],errors:[0,0]};
+  const fatStart=A.players.map(p=>p.fatigue);
+  let setNo=0,first=U.rnd()<0.5?'A':'B',server=first;
+  while(won[0]<2&&won[1]<2){
+    const target=setNo===2?15:21,pts=[0,0];
+    server=setNo===0?first:(setNo===1?(first==='A'?'B':'A'):(U.rnd()<0.5?'A':'B'));
+    for(let guard=0;guard<200;guard++){
+      const sT=server==='A'?A:B,rT=server==='A'?B:A;
+      const late=Math.max(pts[0],pts[1])>=target-6;
+      const r=playRally(sT,rT,env,late);
+      const winner=r.winner==='srv'?server:(server==='A'?'B':'A');
+      const wi=winner==='A'?0:1,li=1-wi;
+      pts[wi]++;
+      if(r.type==='ace')stats.aces[wi]++;
+      else if(r.type==='block'){stats.blocks[wi]++;}
+      else if(r.type==='kill')stats.kills[wi]++;
+      else if(r.type==='serveError'||r.type==='attackError')stats.errors[li]++;
+      [A,B].forEach(T=>T.players.forEach(p=>{p.fatigue=Math.min(100,p.fatigue+fatPerRally(p,T,env));}));
+      rallies.push({set:setNo,srv:server,win:winner,score:pts.slice(),type:r.type,text:r.text,fat:A.players.map(p=>Math.round(p.fatigue*10)/10)});
+      server=winner;
+      if(Math.max(pts[0],pts[1])>=target&&Math.abs(pts[0]-pts[1])>=2)break;
+    }
+    sets.push(pts.slice());won[pts[0]>pts[1]?0:1]++;setNo++;
+  }
+  return {sets,won,stats,rallies,fatStart,fatEnd:A.players.map(p=>p.fatigue)};
+}
+
+/* ======================== 5. TÝŽDENNÁ SIMULÁCIA ============================== */
+const curTour=st=>st.tournaments.find(t=>t.id===st.weekPlan.selectedTournamentId)||null;
+const recDelta=(st,p)=>FX.recDelta(st.facilities.recoveryZoneLevel)+(p.perks.includes('quick_recovery')?4:0);
+const stamFactor=p=>U.clamp(1-(p.stats.stamina-50)*0.005,0.7,1.3);
+const trainFatigue=(st,p,base)=>base*stamFactor(p)*FX.trainFatMul(st.facilities.courtsLevel)*(p.perks.includes('iron_lungs')?0.88:1);
+function actFatDelta(st,p,act){
+  const a=ACTS[act];if(!a)return 0;
+  if(a.kind==='train')return trainFatigue(st,p,12);
+  if(a.kind==='chem')return trainFatigue(st,p,8);
+  if(a.kind==='rec')return -recDelta(st,p);
+  return -15;
+}
+/* Predpoveď únavy po dňoch (bez náhody) pre plánovač */
+function previewFatigue(st){
+  const wp=st.weekPlan,tour=curTour(st),out={};let f=st.players.map(p=>p.fatigue);
+  DAYS.forEach(d=>{
+    if(tour&&(d==='Sat'||d==='Sun')){out[d]=null;return;}
+    f=f.map((x,i)=>U.clamp(x+actFatDelta(st,st.players[i],wp.schedule[d])-4,0,100));
+    out[d]=f.slice();
+  });
+  return out;
+}
+const snapshot=st=>({stats:st.players.map(p=>Object.assign({},p.stats)),chem:st.club.chemistry,money:st.club.money,points:st.club.rankingPoints,rank:rankOf(st)});
+
+function logDay(ctx,day,icon,text,kind){ctx.logs.push({day,icon,text,kind:kind||'info'});}
+
+/* XP a level-upy */
+function unlockPerk(p){
+  const pool=Object.keys(PERKS).filter(k=>!p.perks.includes(k));if(!pool.length)return null;
+  const k=U.pick(pool);p.perks.push(k);return k;
+}
+function awardXP(ctx,amount,day){
+  ctx.xp+=amount;
+  ctx.st.players.forEach(p=>{
+    p.xp+=amount;
+    while(p.xp>=100*p.level){
+      p.xp-=100*p.level;p.level++;p.skillPoints+=3;
+      let t=`${p.name} postúpil na úroveň ${p.level} (+3 body rozvoja)`;
+      if(p.level>=3&&p.level%2===1){const k=unlockPerk(p);if(k)t+=` a odomkol perk „${PERKS[k].name}“`;}
+      logDay(ctx,day,'⭐',t,'good');ctx.events.push(t);
+    }
+  });
+}
+/* Kontrola zranenia: fatigue > 75 → šanca (fatigue-75)*0.6 %, znížená fyzioterapeutom */
+function checkInjury(ctx,p,day,where){
+  const st=ctx.st;
+  if(p.fatigue<=75||p.injuryWeeks>0)return;
+  const chance=(p.fatigue-75)*0.6*FX.injuryMul(st.facilities.physioLevel)/100;
+  if(U.rnd()<chance){
+    const two=U.rnd()<Math.max(0.1,0.4-st.facilities.physioLevel*0.03);
+    p.injuryWeeks=two?2:1;p.healDays=0;p.injuredWeek=ctx.week;
+    const t=`${p.name} sa zranil (${where}) – ${p.injuryWeeks} ${p.injuryWeeks===1?'týždeň':'týždne'} mimo plnej formy.`;
+    logDay(ctx,day,'🚑',t,'bad');ctx.events.push(t);
+  }
+}
+/* Liečenie počas regenerácie/voľna */
+function healDay(ctx,p,day){
+  if(p.injuryWeeks<=0)return;
+  p.healDays++;
+  if(p.healDays>=FX.healDays(ctx.st.facilities.physioLevel)){
+    p.injuryWeeks--;p.healDays=0;
+    logDay(ctx,day,'💚',`${p.name}: liečenie pokročilo vďaka odpočinku${p.injuryWeeks===0?' – zranenie je zahojené':''}.`,'good');
+  }
+}
+/* Denná aktivita Po–Pi (a So–Ne mimo turnaja) */
+function doActivity(ctx,day,act){
+  const st=ctx.st,a=ACTS[act]||ACTS.rest,F=st.facilities;
+  if(a.kind==='train'){
+    const s=a.stat,lvl=s==='stamina'?F.gymLevel:F.courtsLevel,base=FX.trainGain(lvl);
+    const gains=[];
+    st.players.forEach(p=>{
+      const dim=U.clamp(1-(p.stats[s]-40)/100,0.3,1.1),fm=fatMul(p.fatigue),inj=p.injuryWeeks>0?0.5:1;
+      const g=base*dim*fm*inj*(0.9+U.rnd()*0.2);
+      p.stats[s]=U.clamp(p.stats[s]+g,1,100);
+      p.stats[SECOND[s]]=U.clamp(p.stats[SECOND[s]]+0.3*fm*inj,1,100);
+      p.fatigue=U.clamp(p.fatigue+trainFatigue(st,p,12),0,100);
+      gains.push(g);checkInjury(ctx,p,day,'na tréningu');
+    });
+    if(s==='receive')st.club.chemistry=U.clamp(st.club.chemistry+0.3,0,100);
+    logDay(ctx,day,a.icon,`${a.label}: ${STAT_LABEL[s]} ${U.sgn(avg(gains))} (priemer páru), únava ${Math.round(avg(st.players.map(p=>p.fatigue)))} %.`);
+  }else if(a.kind==='chem'){
+    st.club.chemistry=U.clamp(st.club.chemistry+2.5,0,100);
+    st.players.forEach(p=>{p.fatigue=U.clamp(p.fatigue+trainFatigue(st,p,8),0,100);checkInjury(ctx,p,day,'na tréningu');});
+    logDay(ctx,day,a.icon,`Tréning súhry: chémia dvojice +2,5 (teraz ${U.f1(st.club.chemistry)}), únava ${Math.round(avg(st.players.map(p=>p.fatigue)))} %.`);
   }else{
-    add(0,'l','◀',{left:'8px',width:'56px',height:'56px'});add(0,'r','▶',{left:'70px',width:'56px',height:'56px'});
-    add(0,'j','⬆',{left:'8px',bottom:'80px',width:'56px',height:'56px'});add(0,'h','🏐',{left:'70px',bottom:'80px',width:'56px',height:'56px'});
-    add(1,'l','◀',{right:'70px',width:'56px',height:'56px'});add(1,'r','▶',{right:'8px',width:'56px',height:'56px'});
-    add(1,'h','🏐',{right:'70px',bottom:'80px',width:'56px',height:'56px'});add(1,'j','⬆',{right:'8px',bottom:'80px',width:'56px',height:'56px'});
+    const rec=a.kind==='rec';
+    st.players.forEach(p=>{p.fatigue=U.clamp(p.fatigue-(rec?recDelta(st,p):15),0,100);healDay(ctx,p,day);});
+    if(rec)st.club.chemistry=U.clamp(st.club.chemistry+0.5,0,100);
+    logDay(ctx,day,a.icon,rec?`Regenerácia: únava klesla na ${Math.round(avg(st.players.map(p=>p.fatigue)))} %, chémia +0,5.`:`Voľný deň: únava klesla na ${Math.round(avg(st.players.map(p=>p.fatigue)))} %.`);
   }
 }
-const isTouch=matchMedia('(pointer:coarse)').matches;
 
-// ---------- AI ----------
-const DIFF=[{speed:.62,react:.32,err:70,jump:.15,power:[.25,.55]},{speed:.85,react:.16,err:34,jump:.5,power:[.35,.75]},{speed:1,react:.05,err:12,jump:.9,power:[.45,1]}];
-function predictLanding(yLevel){ // simulate ball until it falls to yLevel on descent
-  let x=ball.x,y=ball.y,vx=ball.vx,vy=ball.vy;
-  for(let i=0;i<400;i++){const dt=1/120;vy+=G_BALL*dt;x+=vx*dt;y+=vy*dt;
-    if(x<BR){x=BR;vx=-vx}if(x>W-BR){x=W-BR;vx=-vx}
-    if(vy>0&&y>=yLevel)return x}
-  return x}
-function aiUpdate(p,dt){
-  const d=DIFF[cfg.diff],o=inp[1];o.l=o.r=o.j=0;
-  p.ai.t-=dt;
-  if(ball.held){
-    if(server===1){ // serve
-      if(!p.charging&&p.ai.t<=0){o.h=1;p.ai.serveT=.38+Math.random()*(.22+.04*cfg.diff)}
-      if(p.charging&&p.charge>=Math.min(.85,p.ai.serveT)){o.h=0;p.ai.t=.8}
-      return}
-    o.h=0;p.ai.targetX=720;
-  }else if(p.ai.t<=0){
-    p.ai.t=d.react;
-    const onMySide=predictLanding(GROUND-95)>NETX;
-    p.ai.targetX=onMySide?predictLanding(GROUND-95)+22+(Math.random()-.5)*d.err:690;
+/* --- Turnaj --- */
+const quickWin=(a,b)=>U.rnd()<1/(1+Math.exp(-(a.strength-b.strength)/9))?a:b;
+function slotOfRival(r,off){return {id:r.id,name:r.name,strength:rivalStrength(r)+off,rival:r};}
+function fillerSlot(st,off){
+  const s=avg(st.rivals.map(rivalStrength))+U.rint(-6,6)+(off||0),stats={};
+  STATS.forEach(k=>{stats[k]=U.clamp(s+U.rint(-4,4),10,95);});
+  return {id:'f'+U.rint(100,999),name:'Hosťujúci tím',strength:s,rival:null,stats};
+}
+function bump(w,l){if(w.rival)w.rival.wins++;if(l.rival)l.rival.losses++;}
+function awardPlace(slot,place,mul){if(slot.rival)slot.rival.points+=Math.round(PRIZE[place].pts*mul);}
+/* Rýchla simulácia celého pavúka (AI bez hráča) */
+function quickBracket(slots,mul,st){
+  const pl=(a,b,pw,pl_)=>{const w=quickWin(a,b),l=w===a?b:a;bump(w,l);return [w,l];};
+  const qf=[0,2,4,6].map(i=>pl(slots[i],slots[i+1]));
+  qf.forEach(x=>awardPlace(x[1],5,mul));
+  const sf=[0,2].map(i=>pl(qf[i][0],qf[i+1][0]));
+  const f=pl(sf[0][0],sf[1][0]),b=pl(sf[0][1],sf[1][1]);
+  awardPlace(f[0],1,mul);awardPlace(f[1],2,mul);awardPlace(b[0],3,mul);awardPlace(b[1],4,mul);
+}
+function setupTournament(ctx){
+  const st=ctx.st,tour=ctx.tour;
+  const others=U.shuffle(st.rivals).slice(0,7);
+  const slots=others.map(r=>slotOfRival(r,tour.fieldOffset));
+  slots.splice(U.rint(0,7),0,{id:'me',name:st.club.clubName,isMe:true,strength:myStrength(st)});
+  ctx.t={slots,withdrawn:false,out:false,place:{},qfW:[],sfW:[],sfL:[],participants:others.map(r=>r.id),finished:false,matchNo:0};
+}
+function shiftWeather(w){
+  const o=Object.assign({},w),W=['light','moderate','strong'],H=['pleasant','warm','high'];
+  if(U.rnd()<0.2)o.wind=W[U.clamp(W.indexOf(o.wind)+(U.rnd()<0.5?-1:1),0,2)];
+  if(U.rnd()<0.15)o.heat=H[U.clamp(H.indexOf(o.heat)+(U.rnd()<0.5?-1:1),0,2)];
+  return o;
+}
+function oppTeam(slot,ctx,env){
+  const base=slot.rival?slot.rival.stats:slot.stats,off=slot.rival?ctx.tour.fieldOffset:0;
+  const names=slot.rival?slot.rival.names:['Jano','Miro'];
+  const mk=nm=>({name:nm,perks:[],fatigue:U.rint(4,18),injuryWeeks:0,stats:Object.fromEntries(STATS.map(s=>[s,U.clamp(base[s]+off+U.rint(-3,3),5,99)]))});
+  return {name:slot.name,players:names.map(mk),chem:U.rint(35,65),recLevel:3,gymLevel:3,
+    tactic:{serveMode:env.wind==='strong'?'safe':U.pick(['balanced','balanced','risky']),defenseMode:U.pick(['block','field']),paceMode:'normal'}};
+}
+/* Zápas hráča – plná simulácia po výmenách */
+function playMyMatch(ctx,oppSlot,roundKey,day){
+  const st=ctx.st,t=ctx.t,env=ctx.env[day],label=ROUND_LABEL[roundKey];
+  const base={id:`m${ctx.week}_${ctx.results.length+1}`,week:ctx.week,day,round:label,opponent:{name:oppSlot.name,strength:Math.round(oppSlot.strength*10)/10},conditions:Object.assign({},env)};
+  if(st.players.some(p=>p.injuryWeeks>=2)){
+    const m=Object.assign(base,{walkover:true,won:false,sets:[],setsWon:[0,0],xpGain:0,moneyGain:0,rallies:[],stats:null,fatigueStart:st.players.map(p=>p.fatigue),fatigueEnd:st.players.map(p=>p.fatigue),comment:'Kontumačná prehra – hráč nie je zdravotne spôsobilý.'});
+    ctx.results.push(m);ctx.losses++;st.club.losses++;
+    if(oppSlot.rival)oppSlot.rival.wins++;
+    logDay(ctx,day,'🚑',`${label} vs ${oppSlot.name}: kontumačná prehra pre zranenie.`,'bad');
+    return false;
   }
-  const tx=Math.max(NETX+30,Math.min(W-30,p.ai.targetX));
-  if(Math.abs(tx-p.x)>8){if(tx<p.x)o.l=1;else o.r=1}
-  // jump to spike
-  const dx=ball.x-p.x,dy=p.y-ball.y;
-  if(!ball.held&&ball.x>NETX&&ball.vy>-50&&Math.abs(dx)<60&&dy>130&&dy<240&&p.x<NETX+230&&touches[1]>=1&&Math.random()<d.jump*dt*8&&p.y>=GROUND)o.j=1;
-  // charge & hit
-  const dist=Math.hypot(dx,dy-70);
-  if(!ball.held&&ball.x>NETX-10&&!(lastSide===1&&ball.vx<0&&touches[1]>0&&ball.x<NETX+120)){
-    if(dist<190&&!p.charging&&p.swing<=0){o.h=1;p.ai.want=d.power[0]+Math.random()*(d.power[1]-d.power[0])}
-    if(p.charging&&(dist<62||p.charge>=p.ai.want&&dist<80)){o.h=0}
-    else if(p.charging)o.h=1;
-  }else o.h=0;
+  if(t.matchNo>0)st.players.forEach(p=>{p.fatigue=Math.max(0,p.fatigue-4);});  // pauza medzi zápasmi
+  t.matchNo++;
+  const A={name:st.club.clubName,players:st.players,chem:st.club.chemistry,tactic:st.weekPlan.tactic,recLevel:st.facilities.recoveryZoneLevel,gymLevel:st.facilities.gymLevel,isMe:true};
+  const B=oppTeam(oppSlot,ctx,env);
+  const r=simulateMatch(A,B,env),won=r.won[0]>r.won[1];
+  const xp=(won?40:20)+10*r.won[0],money=won?WIN_BONUS:0;
+  const setTxt=r.sets.map(s=>s[0]+':'+s[1]).join(', ');
+  let comment;
+  const diff=Math.abs(r.sets.reduce((a,s)=>a+s[0]-s[1],0));
+  if(won)comment=r.sets.length===3?'Dramatická výhra po rozhodujúcom sete.':(diff>=20?'Suverénna výhra bez straty setu.':'Pokojná výhra 2:0.');
+  else comment=r.sets.length===3?'Tesná prehra v rozhodujúcom sete.':'Súper bol lepší a vyhral 2:0.';
+  const m=Object.assign(base,{walkover:false,won,sets:r.sets,setsWon:r.won,xpGain:xp,moneyGain:money,rallies:r.rallies,stats:r.stats,fatigueStart:r.fatStart,fatigueEnd:r.fatEnd,comment});
+  ctx.results.push(m);
+  won?(ctx.wins++,st.club.wins++):(ctx.losses++,st.club.losses++);
+  ctx.setsW+=r.won[0];ctx.setsL+=r.won[1];
+  if(oppSlot.rival)won?oppSlot.rival.losses++:oppSlot.rival.wins++;
+  st.club.chemistry=U.clamp(st.club.chemistry+1,0,100);
+  logDay(ctx,day,won?'✅':'❌',`${label} vs ${oppSlot.name}: ${r.won[0]}:${r.won[1]} (${setTxt}) · +${xp} XP`,'match '+(won?'good':'bad'));
+  awardXP(ctx,xp,day);
+  st.players.forEach(p=>checkInjury(ctx,p,day,'v zápase'));
+  return won;
 }
-
-// ---------- physics ----------
-function updatePlayer(p,dt){
-  const c=inp[p.side];
-  const human=!(cfg.mode===1&&p.side===1);
-  const spd=human?360:360*DIFF[cfg.diff].speed;
-  let ax=(c.r?1:0)-(c.l?1:0);
-  if(ball.held&&server===p.side)ax=0; // server stays
-  p.vx=ax*spd;if(ax)p.face=ax;
-  if(c.j&&p.y>=GROUND&&!(ball.held&&server===p.side)){p.vy=-640;sand(p.x,GROUND,6)}
-  p.vy+=G_PLAYER*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
-  if(p.y>=GROUND){if(p.vy>400)sand(p.x,GROUND,5);p.y=GROUND;p.vy=0}
-  const minX=p.side?NETX+26:22,maxX=p.side?W-22:NETX-26;p.x=Math.max(minX,Math.min(maxX,p.x));
-  p.anim+=Math.abs(p.vx)*dt*.05;
-  // charge / release
-  if(c.h&&!p.charging&&p.swing<=0){p.charging=true;p.charge=0}
-  if(p.charging){p.charge=Math.min(1,p.charge+dt/.85);
-    if(!c.h){p.charging=false;p.swing=.2;p.swingPow=Math.max(.12,p.charge);p.hitDone=false;
-      if(ball.held&&server===p.side)serve(p)}}
-  if(p.swing>0){p.swing-=dt;if(!p.hitDone&&!ball.held)tryHit(p)}
-}
-function serve(p){
-  const pw=p.swingPow,dir=p.side?-1:1;
-  ball.held=false;ball.vx=dir*(240+330*pw);ball.vy=-(430+170*pw);ball.spin=dir*8;
-  p.hitDone=true;touches=[0,0];touches[p.side]=1;lastTouch=p.side;lastSide=p.side;
-  ball.fire=pw>.95?1:0;
-}
-function tryHit(p){
-  const hx=p.x+p.face*10,hy=p.y-88; // hands area center
-  const dx=ball.x-hx,dy=ball.y-hy;
-  if(Math.hypot(dx*.9,dy)>74)return;
-  p.hitDone=true;
-  if(lastTouch===p.side&&touches[p.side]>=3){fault(p.side,'4 dotyky');return}
-  touches[p.side]=lastSide===p.side?touches[p.side]+1:1;
-  touches[1-p.side]=0;lastTouch=p.side;lastSide=p.side;
-  const pw=p.swingPow,dir=p.side?-1:1,airborne=p.y<GROUND-25,nearNet=Math.abs(p.x-NETX)<260;
-  if(airborne&&ball.y<p.y-95&&nearNet&&pw>.3){ // spike
-    ball.vx=dir*(380+520*pw)+p.vx*.15;ball.vy=60+220*pw;ball.spin=dir*20;
-    ball.fire=pw>.9?1:0;shake=pw>.9?10:4;sand(ball.x,ball.y,0);
-    burst(ball.x,ball.y,pw>.9?'#ff7a00':'#fff',pw>.9?26:10);
-  }else{ // bump / set / hit
-    const toward=pw>.45?1:(pw>.25?.55:.25);
-    ball.vx=dir*(80+360*pw*toward)+p.vx*.25+dx*1.2;
-    ball.vy=-(500+220*pw);ball.spin=dir*10*pw;ball.fire=0;
-    burst(ball.x,ball.y,'#fff',6);
+function resolvePair(ctx,a,b,key,day){
+  if(a.isMe||b.isMe){
+    const me=a.isMe?a:b,opp=a.isMe?b:a,w=playMyMatch(ctx,opp,key,day);
+    return w?[me,opp]:[opp,me];
   }
-  const sp=Math.hypot(ball.vx,ball.vy),max=1150;if(sp>max){ball.vx*=max/sp;ball.vy*=max/sp}
+  const w=quickWin(a,b),l=w===a?b:a;bump(w,l);return [w,l];
 }
-function bodyBounce(p){ // passive contact with body/head so ball can't pass through
-  const cx=p.x,cy=p.y-62,r=30;
-  const dx=ball.x-cx,dy=ball.y-cy,d=Math.hypot(dx,dy);
-  if(d<r+BR&&d>0){
-    const nx=dx/d,ny=dy/d,dot=ball.vx*nx+ball.vy*ny;
-    if(dot<0){ball.vx-=1.7*dot*nx;ball.vy-=1.7*dot*ny;ball.vx+=p.vx*.3;ball.vy=Math.min(ball.vy,-260);
-      if(lastSide===p.side){touches[p.side]++;if(touches[p.side]>3){fault(p.side,'4 dotyky');return}}else{touches[p.side]=1;touches[1-p.side]=0}
-      lastSide=p.side;lastTouch=p.side}
-    ball.x=cx+nx*(r+BR+1);ball.y=cy+ny*(r+BR+1);
+function playRound(ctx,key,day){
+  const t=ctx.t,mul=ctx.tour.pointsMul;
+  if(key==='QF'){
+    for(let i=0;i<8;i+=2){const [w,l]=resolvePair(ctx,t.slots[i],t.slots[i+1],'QF',day);t.qfW.push(w);t.place[l.id]=5;if(l.isMe){t.out=true;}}
+  }else if(key==='SF'){
+    for(let i=0;i<4;i+=2){const [w,l]=resolvePair(ctx,t.qfW[i],t.qfW[i+1],'SF',day);t.sfW.push(w);t.sfL.push(l);}
+  }else{
+    const [bw,bl]=resolvePair(ctx,t.sfL[0],t.sfL[1],'B',day);
+    const [fw,fl]=resolvePair(ctx,t.sfW[0],t.sfW[1],'F',day);
+    t.place[fw.id]=1;t.place[fl.id]=2;t.place[bw.id]=3;t.place[bl.id]=4;
   }
 }
-function updateBall(dt){
-  if(ball.held){const s=P[server];ball.x=s.x+(server?-14:14);ball.y=s.y-118-Math.sin(time*5)*4;return}
-  ball.vy+=G_BALL*dt;ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.spin*=.995;
-  ball.trail.push({x:ball.x,y:ball.y});if(ball.trail.length>14)ball.trail.shift();
-  if(ball.fire&&Math.random()<.9)particles.push({x:ball.x+(Math.random()-.5)*10,y:ball.y+(Math.random()-.5)*10,vx:-ball.vx*.08+(Math.random()-.5)*40,vy:-40-Math.random()*60,life:.45,max:.45,c:Math.random()<.5?'#ffb300':'#ff3d00',r:6+Math.random()*6});
-  // walls (out of screen counts as out later)
-  if(ball.y<-400)ball.y=-400;
-  // net
-  const nl=NETX-5,nr=NETX+5;
-  if(ball.y+BR>NETTOP&&ball.x+BR>nl&&ball.x-BR<nr){
-    if(ball.y<NETTOP+6&&ball.vy>=0){ball.y=NETTOP-BR;ball.vy=-Math.max(140,Math.abs(ball.vy)*.45);const sd=ball.x===NETX?(Math.random()<.5?-1:1):Math.sign(ball.x-NETX);ball.vx=sd*Math.max(90,Math.abs(ball.vx)*.7)}
-    else{ball.x=ball.vx>0?nl-BR:nr+BR;ball.vx=-ball.vx*.35}
+function finishTournament(ctx,day){
+  const st=ctx.st,t=ctx.t,tour=ctx.tour;t.finished=true;
+  t.slots.forEach(s=>{if(s.rival&&t.place[s.id])awardPlace(s,t.place[s.id],tour.pointsMul);});
+  if(t.withdrawn)return;
+  const place=t.place.me||5,pr=tour.prizes[place];
+  st.club.money+=pr.money;st.club.rankingPoints+=pr.pts;
+  ctx.income.push({label:`Odmena – ${PLACE_LABEL[place]}`,amount:pr.money});
+  if(place===1)st.club.trophies++;
+  ctx.tourResult={name:tour.name,venue:tour.venue,place,money:pr.money,pts:pr.pts};
+  logDay(ctx,day,place===1?'🏆':'🎖️',`Turnaj ${tour.name}: ${PLACE_LABEL[place]} · +${U.eur(pr.money)} a +${pr.pts} bodov do rebríčka.`,place<=3?'good':'info');
+}
+function tournamentDay(ctx,day){
+  const st=ctx.st,t=ctx.t,tour=ctx.tour;
+  if(day==='Sat'){
+    ctx.env.Sat=shiftWeather(tour.weather);ctx.env.Sun=shiftWeather(tour.weather);
+    const changed=JSON.stringify(ctx.env.Sat)!==JSON.stringify(tour.weather);
+    if(st.players.some(p=>p.injuryWeeks>=2)){
+      t.withdrawn=true;const i=t.slots.findIndex(s=>s.isMe);t.slots[i]=fillerSlot(st,0);t.out=true;
+      const m='Odstúpili ste z turnaja – hráč je zranený a štartovné neplatíte.';logDay(ctx,day,'🚑',m,'bad');ctx.events.push(m);doActivity(ctx,day,'recovery');
+    }else{
+      st.club.money-=tour.fee;ctx.expenses.push({label:'Štartovné na turnaj',amount:tour.fee});
+      logDay(ctx,day,'🏟️',`Začiatok turnaja ${tour.name} (${tour.venue}). Štartovné −${U.eur(tour.fee)}.`);
+      const e=ctx.env.Sat;
+      logDay(ctx,day,WIND[e.wind].icon,`Podmienky: ${WIND[e.wind].label}, ${HEAT[e.heat].label.toLowerCase()}, ${SAND[e.sand].label.toLowerCase()}${changed?' (počasie sa zmenilo oproti predpovedi!)':''}.`,changed?'bad':'info');
+    }
+    playRound(ctx,'QF',day);playRound(ctx,'SF',day);
+    if(t.out&&!t.withdrawn)logDay(ctx,day,'👋','Vypadli ste v štvrťfinále – nedeľa bude regeneračná.');
+  }else{
+    if(t.withdrawn||t.out){
+      const wasOut=t.out&&!t.withdrawn;
+      doActivity(ctx,day,'recovery');
+      playRound(ctx,'FB',day);
+    }else{
+      const alive=t.sfW.some(s=>s.isMe)||t.sfL.some(s=>s.isMe);
+      if(!alive)doActivity(ctx,day,'recovery');
+      playRound(ctx,'FB',day);
+    }
+    finishTournament(ctx,day);
   }
-  // net crossing resets touches
-  const side=ball.x<NETX?0:1;
-  if(lastSide!==-1&&side!==lastSide&&Math.abs(ball.x-NETX)>BR+6){touches[lastSide]=0}
-  P.forEach(bodyBounce);
-  if(state!=='play'){if(ball.y+BR>=GROUND){ball.y=GROUND-BR;ball.vy=-Math.abs(ball.vy)*.4;ball.vx*=.7}return}
-  // landing
-  if(ball.y+BR>=GROUND){
-    ball.y=GROUND-BR;sand(ball.x,GROUND,14);
-    const x=ball.x;
-    if(x<LINE_L||x>LINE_R){ // out: fault of last toucher
-      pointTo(1-lastTouch,'AUT!')
-    }else pointTo(x<NETX?1:0,x<NETX?(cfg.mode===1?'Bod pre CPU':'Bod Hráč 2'):(cfg.mode===1?'Tvoj bod!':'Bod Hráč 1'));
-  }else if(ball.x<-60||ball.x>W+60){pointTo(1-lastTouch,'AUT!')}
-}
-function fault(side,why){if(state!=='play')return;pointTo(1-side,why)}
-function pointTo(w,text){
-  state='point';score[w]++;pointTimer=1.6;server=w;
-  showMsg(text,1.5);ball.vx*=.2;ball.vy=-Math.abs(ball.vy)*.25;
-  burst(W/2,120,w?'#ff5252':'#42a5f5',30);
-  const a=score[0],b=score[1];
-  if((a>=cfg.pts||b>=cfg.pts)&&Math.abs(a-b)>=2){winner=a>b?0:1}
 }
 
-// ---------- particles ----------
-function sand(x,y,n){for(let i=0;i<n;i++)particles.push({x,y:y-2,vx:(Math.random()-.5)*220,vy:-Math.random()*220,life:.5,max:.5,c:'#e8c27a',r:2+Math.random()*3,g:1})}
-function burst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=60+Math.random()*240;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.5,max:.5,c,r:2+Math.random()*3})}}
-function updateParticles(dt){for(const q of particles){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.g)q.vy+=900*dt}particles=particles.filter(q=>q.life>0);if(particles.length>400)particles.splice(0,particles.length-400)}
-
-// ---------- drawing ----------
-const bg=document.createElement('canvas');bg.width=W;bg.height=H;
-(function drawBG(){const b=bg.getContext('2d');
-  let g=b.createLinearGradient(0,0,0,300);g.addColorStop(0,'#3aa0ff');g.addColorStop(1,'#bfe6ff');b.fillStyle=g;b.fillRect(0,0,W,300);
-  // sun
-  g=b.createRadialGradient(800,80,10,800,80,90);g.addColorStop(0,'#fffde7');g.addColorStop(.4,'#fff176');g.addColorStop(1,'rgba(255,241,118,0)');b.fillStyle=g;b.beginPath();b.arc(800,80,90,0,7);b.fill();
-  // clouds
-  b.fillStyle='rgba(255,255,255,.9)';[[150,70],[420,50],[620,110]].forEach(([x,y])=>{b.beginPath();b.arc(x,y,22,0,7);b.arc(x+26,y-10,28,0,7);b.arc(x+56,y,22,0,7);b.arc(x+28,y+8,24,0,7);b.fill()});
-  // sea
-  g=b.createLinearGradient(0,250,0,345);g.addColorStop(0,'#0277bd');g.addColorStop(1,'#26c6da');b.fillStyle=g;b.fillRect(0,250,W,100);
-  b.strokeStyle='rgba(255,255,255,.55)';b.lineWidth=2;for(let y=265;y<340;y+=16){b.beginPath();for(let x=0;x<=W;x+=20)b.lineTo(x,y+Math.sin(x*.05+y)*3);b.stroke()}
-  // sand
-  g=b.createLinearGradient(0,330,0,H);g.addColorStop(0,'#f6dc9c');g.addColorStop(1,'#d9b26a');b.fillStyle=g;
-  b.beginPath();b.moveTo(0,345);for(let x=0;x<=W;x+=40)b.lineTo(x,338+Math.sin(x*.02)*6);b.lineTo(W,H);b.lineTo(0,H);b.fill();
-  for(let i=0;i<900;i++){b.fillStyle=Math.random()<.5?'rgba(160,120,60,.25)':'rgba(255,255,255,.25)';b.fillRect(Math.random()*W,345+Math.random()*195,2,2)}
-  // palms
-  const palm=(x,y,s,flip)=>{b.save();b.translate(x,y);b.scale(flip*s,s);
-    b.strokeStyle='#6d4c41';b.lineWidth=14;b.lineCap='round';b.beginPath();b.moveTo(0,0);b.quadraticCurveTo(20,-90,-10,-190);b.stroke();
-    b.strokeStyle='#8d6e63';b.lineWidth=3;for(let t=0;t<9;t++){const yy=-t*20;b.beginPath();b.moveTo(-7+t*.8,yy);b.lineTo(7+t*.8,yy-4);b.stroke()}
-    b.fillStyle='#2e7d32';for(let k=0;k<7;k++){b.save();b.translate(-10,-190);b.rotate(-2.6+k*.75);b.beginPath();b.moveTo(0,0);b.quadraticCurveTo(45,-28,95,8);b.quadraticCurveTo(45,-6,0,0);b.fill();b.restore()}
-    b.fillStyle='#5d4037';[[-16,-182],[-4,-178],[-12,-172]].forEach(([a,c])=>{b.beginPath();b.arc(a,c,7,0,7);b.fill()});b.restore()};
-  palm(40,360,1,1);palm(925,370,.9,-1);palm(110,350,.6,1);
-  // court lines
-  b.strokeStyle='rgba(255,255,255,.95)';b.lineWidth=5;b.beginPath();b.moveTo(LINE_L,GROUND+4);b.lineTo(LINE_R,GROUND+4);b.stroke();
-  b.fillStyle='#fff';b.fillRect(LINE_L-4,GROUND-2,8,14);b.fillRect(LINE_R-4,GROUND-2,8,14);
-})();
-
-function drawNet(){
-  ctx.fillStyle='#455a64';ctx.fillRect(NETX-4,NETTOP-8,8,GROUND-NETTOP+12);
-  ctx.fillStyle='#eceff1';ctx.fillRect(NETX-6,NETTOP-10,12,8);
-  ctx.strokeStyle='rgba(30,30,30,.55)';ctx.lineWidth=1;
-  for(let y=NETTOP;y<NETTOP+70;y+=9){ctx.beginPath();ctx.moveTo(NETX-14,y);ctx.lineTo(NETX+14,y);ctx.stroke()}
-  for(let x=-14;x<=14;x+=7){ctx.beginPath();ctx.moveTo(NETX+x,NETTOP);ctx.lineTo(NETX+x,NETTOP+70);ctx.stroke()}
-  ctx.fillStyle='#fff';ctx.fillRect(NETX-15,NETTOP-3,30,5);ctx.fillStyle='#1565c0';ctx.fillRect(NETX-15,NETTOP+68,30,4);
-}
-function shadow(x,y,h,w){const s=Math.max(.3,1-h/400);ctx.fillStyle=`rgba(80,50,10,${.28*s})`;ctx.beginPath();ctx.ellipse(x,GROUND+6,w*s,7*s,0,0,7);ctx.fill()}
-function drawPlayer(p){
-  shadow(p.x,p.y,GROUND-p.y,30);
-  ctx.save();ctx.translate(p.x,p.y);ctx.scale(p.face,1);
-  const air=p.y<GROUND-2,run=Math.sin(p.anim)*(Math.abs(p.vx)>1&&!air?1:0);
-  // legs
-  ctx.strokeStyle=p.skin;ctx.lineWidth=10;ctx.lineCap='round';
-  const leg=(o,a)=>{ctx.beginPath();ctx.moveTo(o,-38);ctx.lineTo(o+a*12,-18);ctx.lineTo(o+a*8+(air?6:0),0);ctx.stroke()};
-  leg(-6,air?-.6:run);leg(7,air?.8:-run);
-  // shorts
-  ctx.fillStyle=p.shorts;ctx.beginPath();ctx.roundRect(-16,-52,32,18,5);ctx.fill();
-  // torso
-  const tg=ctx.createLinearGradient(0,-100,0,-48);tg.addColorStop(0,p.shirt);tg.addColorStop(1,shade(p.shirt));
-  ctx.fillStyle=tg;ctx.beginPath();ctx.roundRect(-18,-100,36,52,12);ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.85)';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.save();ctx.scale(p.face,1);ctx.fillText(p.side?'2':'1',0,-68);ctx.restore();
-  // arms
-  let armA;
-  if(p.swing>0)armA=-2.4+(1-p.swing/.2)*2.2;
-  else if(p.charging)armA=-2.6-p.charge*.6;
-  else if(air)armA=-2.4;
-  else armA=.4+run*.4;
-  ctx.strokeStyle=p.skin;ctx.lineWidth=9;
-  const arm=(ox,a)=>{ctx.beginPath();ctx.moveTo(ox,-92);ctx.lineTo(ox+Math.sin(a)*-1*-26,-92+Math.cos(a)*26*-1*-1);ctx.stroke()};
-  ctx.beginPath();ctx.moveTo(6,-92);ctx.lineTo(6+Math.sin(-armA)*-30,-92-Math.cos(armA)*-30);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(-6,-92);ctx.lineTo(-6+Math.sin(-armA+.3)*-26,-92-Math.cos(armA-.3)*-26);ctx.stroke();
-  // head
-  ctx.fillStyle=p.skin;ctx.beginPath();ctx.arc(2,-116,15,0,7);ctx.fill();
-  ctx.fillStyle=p.hair;ctx.beginPath();ctx.arc(0,-120,15,Math.PI*1.05,Math.PI*2.1);ctx.fill();
-  if(p.side===0){ctx.beginPath();ctx.ellipse(-14,-112,5,9,.4,0,7);ctx.fill()}
-  // cap/visor for p2
-  if(p.side===1){ctx.fillStyle='#fff';ctx.fillRect(-12,-131,26,5);ctx.fillRect(10,-128,12,3)}
-  ctx.fillStyle='#222';ctx.beginPath();ctx.arc(9,-117,2.2,0,7);ctx.fill();
-  ctx.strokeStyle='#7a3b2e';ctx.lineWidth=2;ctx.beginPath();ctx.arc(8,-110,4,.2,1.4);ctx.stroke();
-  ctx.restore();
-  // charge bar
-  if(p.charging){const w=56,x=p.x-w/2,y=p.y-150;ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(x-2,y-2,w+4,10);
-    const g=ctx.createLinearGradient(x,0,x+w,0);g.addColorStop(0,'#66bb6a');g.addColorStop(.6,'#ffca28');g.addColorStop(1,'#ff3d00');ctx.fillStyle=g;ctx.fillRect(x,y,w*p.charge,6);
-    if(p.charge>=1){ctx.fillStyle='#ff7a00';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('🔥',p.x,y-6)}}
-}
-function shade(hex){const n=parseInt(hex.slice(1),16);const r=(n>>16)*.7|0,g=((n>>8)&255)*.7|0,b=(n&255)*.7|0;return`rgb(${r},${g},${b})`}
-function drawBall(){
-  shadow(ball.x,ball.y,GROUND-ball.y,18);
-  if(!ball.held&&!ball.fire){ctx.fillStyle='rgba(255,255,255,.18)';ball.trail.forEach((t,i)=>{ctx.beginPath();ctx.arc(t.x,t.y,BR*i/ball.trail.length*.8,0,7);ctx.fill()})}
-  ctx.save();ctx.translate(ball.x,ball.y);ctx.rotate(time*ball.spin*.5);
-  if(ball.fire){const g=ctx.createRadialGradient(0,0,BR,0,0,BR*2.4);g.addColorStop(0,'rgba(255,170,0,.8)');g.addColorStop(1,'rgba(255,60,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,BR*2.4,0,7);ctx.fill()}
-  const g=ctx.createRadialGradient(-5,-6,2,0,0,BR);g.addColorStop(0,'#fff');g.addColorStop(1,'#ffd54f');
-  ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,BR,0,7);ctx.fill();
-  ctx.strokeStyle='#1565c0';ctx.lineWidth=3;
-  ctx.beginPath();ctx.arc(-BR*.9,0,BR*1.1,-.9,.9);ctx.stroke();
-  ctx.beginPath();ctx.arc(BR*.5,-BR*.9,BR*1.1,1.3,2.9);ctx.stroke();
-  ctx.beginPath();ctx.arc(BR*.5,BR*.9,BR*1.1,3.4,4.9);ctx.stroke();
-  ctx.strokeStyle='#5d4037';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,BR,0,7);ctx.stroke();
-  ctx.restore();
-}
-function drawHUD(){
-  // scoreboard
-  ctx.save();ctx.fillStyle='rgba(11,37,69,.82)';ctx.beginPath();ctx.roundRect(W/2-150,10,300,58,14);ctx.fill();
-  ctx.strokeStyle='#ffb300';ctx.lineWidth=2;ctx.stroke();
-  ctx.textAlign='center';ctx.font='bold 13px system-ui';ctx.fillStyle='#90caf9';ctx.fillText(name(0).toUpperCase(),W/2-90,30);ctx.fillStyle='#ef9a9a';ctx.fillText(name(1).toUpperCase(),W/2+90,30);
-  ctx.font='bold 30px system-ui';ctx.fillStyle='#fff';ctx.fillText(score[0],W/2-90,60);ctx.fillText(score[1],W/2+90,60);
-  ctx.font='12px system-ui';ctx.fillStyle='#ffca28';ctx.fillText('DO '+cfg.pts,W/2,32);
-  ctx.fillText('🏐',server?W/2+40:W/2-40,58);
-  // touch dots
-  for(const s of [0,1])for(let i=0;i<3;i++){ctx.fillStyle=i<touches[s]?'#ffca28':'rgba(255,255,255,.25)';ctx.beginPath();ctx.arc(W/2+(s?60:-60)+(i-1)*12*(s?1:-1)+(s?20:-20),78,4,0,7);ctx.fill()}
-  if(msgT>0){ctx.globalAlpha=Math.min(1,msgT*2);ctx.font='bold 34px system-ui';ctx.lineWidth=6;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.strokeText(msg,W/2,170);ctx.fillStyle='#fff59d';ctx.fillText(msg,W/2,170)}
-  ctx.restore();
-}
-function draw(){
-  ctx.save();
-  if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake)}
-  ctx.drawImage(bg,0,0);
-  // animated wave sparkle
-  ctx.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<6;i++){const x=(time*30+i*170)%W;ctx.fillRect(x,290+i*7,24,2)}
-  drawNet();
-  P.forEach(drawPlayer);
-  for(const q of particles){ctx.globalAlpha=Math.max(0,q.life/q.max);ctx.fillStyle=q.c;ctx.beginPath();ctx.arc(q.x,q.y,q.r*(q.g?1:q.life/q.max+.3),0,7);ctx.fill()}
-  ctx.globalAlpha=1;
-  drawBall();
-  ctx.restore();
-  drawHUD();
-}
-
-// ---------- loop ----------
-let last=performance.now();
-function frame(now){
-  let dt=Math.min(.033,(now-last)/1000);last=now;
-  if(state==='play'||state==='point'){
-    time+=dt;msgT-=dt;shake=Math.max(0,shake-dt*30);
-    if(cfg.mode===1)aiUpdate(P[1],dt);
-    // substeps for stable collisions
-    const n=3;for(let i=0;i<n;i++){P.forEach(p=>updatePlayer(p,dt/n));updateBall(dt/n)}
-    updateParticles(dt);
-    if(state==='point'){pointTimer-=dt;if(pointTimer<=0){if(winner>=0)gameOver();else{state='play';setupServe()}}}
+/* --- Týždeň: ekonomika, AI, sezóna --- */
+function endWeekEconomy(ctx){
+  const st=ctx.st,c=st.club;
+  const sp=TIER[c.leagueTier].sponsor;
+  ctx.income.push({label:'Sponzor – základ',amount:sp});
+  if(ctx.wins>0)ctx.income.push({label:`Sponzor – bonus za výhry (${ctx.wins}×${WIN_BONUS} €)`,amount:ctx.wins*WIN_BONUS});
+  st.players.forEach(p=>ctx.expenses.push({label:`Plat – ${p.name}`,amount:salary(p)}));
+  Object.keys(FAC).forEach(k=>ctx.expenses.push({label:`Údržba – ${FAC[k].name}`,amount:facUpkeep(st.facilities[k])}));
+  const inc=ctx.income.filter(i=>!i.label.startsWith('Odmena')).reduce((a,x)=>a+x.amount,0);
+  const exp=ctx.expenses.filter(e=>!e.label.startsWith('Štartovné')).reduce((a,x)=>a+x.amount,0);
+  c.money+=inc-exp;
+  if(c.money<0){
+    const aid=Math.ceil((-c.money+300)/50)*50;c.money+=aid;
+    ctx.income.push({label:'Mestská dotácia (záchrana rozpočtu)',amount:aid});
+    ctx.events.push(`Klub bol v mínuse – mesto poskytlo dotáciu ${U.eur(aid)}.`);
   }
-  if(state!=='menu')draw();
-  requestAnimationFrame(frame);
 }
-function gameOver(){state='over';$('touch').classList.add('hide');$('hud').classList.add('hide');
-  $('overTitle').textContent=cfg.mode===1?(winner===0?'🏆 Vyhral si!':'CPU vyhralo'):'🏆 Vyhral Hráč '+(winner+1);
-  $('overScore').textContent=score[0]+' : '+score[1];$('over').classList.remove('hide')}
-function start(){['menu','over','pause','help'].forEach(id=>$(id).classList.add('hide'));$('hud').classList.remove('hide');
-  inp.forEach(o=>{o.l=o.r=o.j=o.h=0});buildTouch();if(isTouch)touchEl.classList.remove('hide');else touchEl.classList.add('hide');newGame()}
-function togglePause(){if(state==='play'||state==='point'){state='paused';$('pause').classList.remove('hide')}else if(state==='paused'){state='play';$('pause').classList.add('hide')}}
-function toMenu(){state='menu';['over','pause'].forEach(id=>$(id).classList.add('hide'));$('hud').classList.add('hide');touchEl.classList.add('hide');$('menu').classList.remove('hide');drawMenuBG()}
-function drawMenuBG(){ctx.drawImage(bg,0,0)}
-$('startBtn').onclick=start;$('againBtn').onclick=start;$('menuBtn').onclick=toMenu;$('quitBtn').onclick=toMenu;
-$('resumeBtn').onclick=togglePause;$('pauseBtn').onclick=togglePause;
-$('helpBtn').onclick=()=>$('help').classList.remove('hide');$('helpClose').onclick=()=>$('help').classList.add('hide');
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='play'||state==='point'))togglePause()});
-if(!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this}}
-drawMenuBG();requestAnimationFrame(frame);
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+function endWeekHealth(ctx){
+  const st=ctx.st;
+  st.players.forEach(p=>{
+    if(p.injuryWeeks>0&&p.injuredWeek!==ctx.week){p.injuryWeeks--;p.healDays=0;if(p.injuryWeeks===0)ctx.events.push(`${p.name} je opäť zdravý.`);}
+  });
+  st.club.chemistry=U.clamp(st.club.chemistry-0.4,0,100);
+}
+function runAIWeek(ctx){
+  const st=ctx.st,mul=ctx.tour?ctx.tour.pointsMul:1;
+  const inMine=ctx.t&&ctx.t.participants?ctx.t.participants:[];
+  const rest=st.rivals.filter(r=>!inMine.includes(r.id));
+  const pool=U.shuffle(rest).map(r=>slotOfRival(r,0));
+  while(pool.length){const g=pool.splice(0,8);while(g.length<8)g.push(fillerSlot(st,0));quickBracket(g,mul,st);}
+  st.rivals.forEach(r=>{STATS.forEach(s=>{r.stats[s]=U.clamp(r.stats[s]+U.rnd()*0.6,5,95);});r.strength=rivalStrength(r);});  // AI sa mierne zlepšuje
+}
+function endSeason(ctx){
+  const st=ctx.st,c=st.club,rows=standings(st),pos=rows.findIndex(r=>r.isMe)+1,tier=c.leagueTier;
+  let newTier=tier,verdict='Ligu ste udržali.';
+  if(pos<=CFG.PROMO&&tier>1){newTier=tier-1;verdict=`Postup do ligy: ${TIER[newTier].name}!`;}
+  else if(pos>CFG.TEAMS-CFG.RELEG&&tier<3){newTier=tier+1;verdict=`Zostup do ligy: ${TIER[newTier].name}.`;}
+  else if(pos===1&&tier===1)verdict='Ste majstri Elitnej ligy!';
+  const prize=TIER[tier].prize[Math.min(pos,4)-1];
+  c.money+=prize;ctx.income.push({label:`Odmena za ${pos}. miesto v sezóne`,amount:prize});
+  if(pos===1)c.trophies++;
+  st.seasonHistory.push({season:st.season,tier,pos,points:c.rankingPoints});
+  ctx.seasonEnd={season:st.season,pos,points:c.rankingPoints,verdict,prize,tierBefore:tier,tierAfter:newTier};
+  st.season++;c.seasonWeek=1;c.rankingPoints=0;c.wins=0;c.losses=0;c.leagueTier=newTier;
+  st.rivals=makeRivals(newTier);
+}
+
+/* Hlavná funkcia: odsimuluje celý týždeň Po–Ne */
+function simulateWeek(st){
+  const c=st.club,wp=st.weekPlan,week=c.seasonWeek;
+  let tour=curTour(st);
+  const ctx={st,week,logs:[],results:[],events:[],income:[],expenses:[],xp:0,wins:0,losses:0,setsW:0,setsL:0,tour,t:null,env:{},tourResult:null,seasonEnd:null};
+  const before=snapshot(st),fatBefore=st.players.map(p=>p.fatigue);
+  if(tour)setupTournament(ctx);
+  DAYS.forEach(day=>{
+    if(ctx.t&&(day==='Sat'||day==='Sun'))tournamentDay(ctx,day);
+    else doActivity(ctx,day,wp.schedule[day]);
+    st.players.forEach(p=>{p.fatigue=U.clamp(p.fatigue-4,0,100);});  // nočný odpočinok
+  });
+  endWeekEconomy(ctx);
+  endWeekHealth(ctx);
+  runAIWeek(ctx);
+  const rankMid=rankOf(st);
+  const after=snapshot(st);
+  if(c.seasonWeek>=CFG.SEASON_WEEKS)endSeason(ctx);else c.seasonWeek++;
+  const sum={week,season:ctx.seasonEnd?ctx.seasonEnd.season:st.season,tournament:ctx.tourResult,withdrawn:!!(ctx.t&&ctx.t.withdrawn),
+    wins:ctx.wins,losses:ctx.losses,setsW:ctx.setsW,setsL:ctx.setsL,xp:ctx.xp,income:ctx.income,expenses:ctx.expenses,
+    net:ctx.income.reduce((a,x)=>a+x.amount,0)-ctx.expenses.reduce((a,x)=>a+x.amount,0),
+    moneyBefore:before.money,moneyAfter:c.money,pointsGained:after.points-before.points,rankBefore:before.rank,rankAfter:ctx.seasonEnd?ctx.seasonEnd.pos:rankMid,
+    chemBefore:before.chem,chemAfter:c.chemistry,fatigueBefore:fatBefore,fatigueAfter:st.players.map(p=>p.fatigue),
+    statChanges:st.players.map((p,i)=>{const o={};STATS.forEach(s=>{const d=after.stats[i][s]-before.stats[i][s];if(Math.abs(d)>=0.05)o[s]=d;});return o;}),
+    events:ctx.events,seasonEnd:ctx.seasonEnd};
+  st.weekLogs=ctx.logs;st.matchResults=ctx.results;st.lastSummary=sum;
+  prepareWeek(st);
+  return sum;
+}
+
+/* ============================ 6. AKCIE HRÁČA ================================= */
+function addSkill(st,pi,stat){
+  const p=st.players[pi];
+  if(!p||p.skillPoints<=0||p.stats[stat]>=100)return false;
+  p.stats[stat]=Math.min(100,p.stats[stat]+1);p.skillPoints--;return true;
+}
+function upgradeFacility(st,key){
+  const l=st.facilities[key],cost=facCost(l);
+  if(l>=CFG.MAX_LEVEL||st.club.money<cost)return false;
+  st.club.money-=cost;st.facilities[key]=l+1;
+  const t=curTour(st);if(t&&st.club.money<t.fee){st.weekPlan.selectedTournamentId=null;syncForecast(st);}
+  return true;
+}
+function selectTournament(st,id){
+  if(id==='none'){st.weekPlan.selectedTournamentId=null;syncForecast(st);return true;}
+  const t=st.tournaments.find(x=>x.id===id);
+  if(!t||st.club.money<t.fee)return false;
+  st.weekPlan.selectedTournamentId=id;syncForecast(st);return true;
+}
+const PRESETS={
+  balanced:{name:'Vyvážený',plan:['train_serve','train_attack','recovery','train_defense','recovery']},
+  offense:{name:'Útočný',plan:['train_attack','train_serve','recovery','train_attack','recovery']},
+  receive:{name:'Príjem podania a obrana',plan:['train_receive','train_receive','recovery','train_defense','recovery']},
+  chem:{name:'Súhra dvojice',plan:['train_chemistry','train_chemistry','recovery','train_chemistry','recovery']},
+  hard:{name:'Tvrdý týždeň',plan:['train_attack','train_receive','train_serve','train_block','recovery']},
+  rest:{name:'Regenerácia',plan:['recovery','rest','recovery','rest','recovery']}
+};
+function applyPlan(st,plan){['Mon','Tue','Wed','Thu','Fri'].forEach((d,i)=>{st.weekPlan.schedule[d]=plan[i];});}
+function focusPlan(f){return [f,f,'recovery','train_chemistry','recovery'];}
+
+/* Taktické odporúčanie podľa počasia a tímu */
+function recommend(st,w){
+  const a=s=>avg(st.players.map(p=>p.stats[s])),why=[];
+  let serveMode='balanced',defenseMode='block',paceMode='normal';
+  if(w.wind==='strong'){serveMode='safe';why.push('Silný vietor: riskantné podania a vysoké útoky často končia v aute – hrajte bezpečne.');}
+  else if(w.wind==='moderate'){serveMode='balanced';why.push('Mierny vietor: vyvážené podanie je najstabilnejšie.');}
+  else if(a('serve')>=52){serveMode='risky';why.push('Slabý vietor a dobré podanie – riskantný servis prinesie esá.');}
+  else why.push('Slabý vietor, ale podanie nie je silná stránka – zostaňte pri vyváženom.');
+  if(w.sand==='deep'){defenseMode='field';why.push('Hlboký piesok znižuje efektivitu bloku a výskoku – hrajte v poli.');}
+  else if(a('block')>=a('defense')-2){defenseMode='block';why.push('Blok je dostatočne silný – stavajte múr na sieti.');}
+  else{defenseMode='field';why.push('Obrana v poli je silnejšia než blok.');}
+  const fat=avg(st.players.map(p=>p.fatigue));
+  if(w.heat==='high'){paceMode='save';why.push('Horúčava výrazne zvyšuje únavu – šetrite sily.');}
+  else if(fat>55){paceMode='save';why.push('Vysoká únava – nehrajte naplno.');}
+  else if(w.heat==='pleasant'&&fat<30){paceMode='all_out';why.push('Príjemne a ste oddýchnutí – môžete ísť naplno.');}
+  else why.push('Normálne tempo je rozumný kompromis.');
+  if(st.players.some(p=>p.perks.includes('wind_reader'))&&w.wind!=='light')why.push('Perk Čitateľ vetra vám dáva výhodu.');
+  return {tactic:{serveMode,defenseMode,paceMode},why};
+}
+
+/* ============================== 7. ÚLOŽISKO ================================== */
+function validateState(o){
+  return o&&typeof o==='object'&&o.club&&o.facilities&&Array.isArray(o.players)&&o.players.length===2&&Array.isArray(o.rivals)&&o.weekPlan&&Array.isArray(o.tournaments)
+    &&o.players.every(p=>p.stats&&STATS.every(s=>typeof p.stats[s]==='number'))&&typeof o.club.seasonWeek==='number';
+}
+function normalize(o){
+  const base=newGame();
+  const st=Object.assign(base,o);
+  st.club=Object.assign(base.club,o.club);st.facilities=Object.assign(base.facilities,o.facilities);
+  st.players.forEach(p=>{p.perks=p.perks||[];p.healDays=p.healDays||0;p.injuredWeek=p.injuredWeek||0;p.skillPoints=p.skillPoints||0;});
+  st.rivals.forEach(r=>{r.names=r.names||U.shuffle(FIRST_NAMES).slice(0,2);});
+  st.weekLogs=st.weekLogs||[];st.matchResults=st.matchResults||[];st.seasonHistory=st.seasonHistory||[];
+  return st;
+}
+const Store={
+  save(st){try{localStorage.setItem(CFG.SAVE_KEY,JSON.stringify(st));return true;}catch(e){return false;}},
+  load(){try{const raw=localStorage.getItem(CFG.SAVE_KEY);if(!raw)return null;const o=JSON.parse(raw);return validateState(o)?normalize(o):null;}catch(e){return null;}},
+  clear(){try{localStorage.removeItem(CFG.SAVE_KEY);}catch(e){}}
+};
+
+/* ================================ 8. UI ====================================== */
+let S=null;
+const ui={view:'plan',summaryOpen:false};
+const V={idx:-1,pos:-1,speed:1,playing:false,timer:null};
+const $=id=>document.getElementById(id);
+const NAV=[['plan','📅','Plánovač'],['team','👥','Tím'],['facilities','🏗️','Areál'],['tournaments','🏆','Turnaje'],['matches','🏐','Zápasy']];
+const bar=(v,max,cls,big)=>`<div class="bar ${cls||''} ${big?'big':''}"><i style="width:${U.clamp(v/max*100,0,100)}%"></i></div>`;
+const tierName=st=>TIER[st.club.leagueTier].name;
+const fatAvg=st=>avg(st.players.map(p=>p.fatigue));
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2600);}
+function persist(){if(!Store.save(S))toast('⚠️ Uloženie do prehliadača sa nepodarilo.');}
+
+/* --- horná lišta a navigácia --- */
+function renderChrome(){
+  const c=S.club;
+  $('topbar').innerHTML=`<div class="club">🏐 ${U.esc(c.clubName)}</div>
+    <span class="chip">📅 Týždeň ${c.seasonWeek}/${CFG.SEASON_WEEKS} · Sezóna ${S.season}</span>
+    <span class="chip ${c.money<0?'neg':''}">💶 ${U.eur(c.money)}</span>
+    <span class="chip">⭐ ${c.rankingPoints} b.</span>
+    <span class="chip">🏅 ${rankOf(S)}. · ${tierName(S)}</span>
+    <button class="iconbtn" data-act="settings" title="Nastavenia">⚙️</button>`;
+  const btns=NAV.map(n=>`<button class="navbtn ${ui.view===n[0]?'active':''}" data-nav="${n[0]}"><span class="ic">${n[1]}</span><span>${n[2]}</span></button>`).join('');
+  $('sideNav').innerHTML=`<div class="brand">Plážový volejbal<small>Manažér</small></div>`+btns;
+  $('bottomNav').innerHTML=btns;
+}
+
+/* --- pomocné HTML bloky --- */
+function condTile(kind,key){
+  const d=kind==='wind'?WIND[key]:(kind==='heat'?HEAT[key]:SAND[key]);
+  const lv=kind==='wind'?WIND[key].lvl:(kind==='heat'?['pleasant','warm','high'].indexOf(key):(key==='deep'?2:0));
+  return `<div class="cond ${lv>=2?'w2':(lv===1?'w1':'')}"><span class="ci">${d.icon}</span><b>${d.label}</b><small>${d.fx}</small></div>`;
+}
+const condsHTML=w=>`<div class="conds">${condTile('wind',w.wind)}${condTile('heat',w.heat)}${condTile('sand',w.sand)}</div>`;
+const prizeHTML=t=>`<div class="prize"><div><b>🥇 ${U.eur(t.prizes[1].money)}</b>${t.prizes[1].pts} b.</div><div><b>🥈 ${U.eur(t.prizes[2].money)}</b>${t.prizes[2].pts} b.</div><div><b>🥉 ${U.eur(t.prizes[3].money)}</b>${t.prizes[3].pts} b.</div><div><b>5.–8. ${U.eur(t.prizes[5].money)}</b>${t.prizes[5].pts} b.</div></div>`;
+function seg(key,cur){
+  const o=TACT_OPTS[key];
+  return `<div><span class="lbl">${o.label}</span><div class="seg">${o.opts.map(x=>`<button type="button" class="${cur===x[0]?'on':''}" data-act="tactic" data-key="${key}" data-val="${x[0]}">${x[1]}</button>`).join('')}</div></div>`;
+}
+function recoBox(){
+  const r=recommend(S,S.weekPlan.weatherForecast),tc=S.weekPlan.tactic;
+  const lab=(k,v)=>TACT_OPTS[k].opts.find(x=>x[0]===v)[1];
+  const same=Object.keys(r.tactic).every(k=>r.tactic[k]===tc[k]);
+  return `<div class="reco"><b>💡 Odporúčanie:</b> ${lab('serveMode',r.tactic.serveMode)} podanie · ${lab('defenseMode',r.tactic.defenseMode)} · ${lab('paceMode',r.tactic.paceMode)}
+    <ul>${r.why.map(w=>`<li>${w}</li>`).join('')}</ul>
+    ${same?'<small>✔ Táto taktika je už nastavená.</small>':'<button class="btn sm" style="margin-top:8px" data-act="applyReco">Použiť odporúčanie</button>'}</div>`;
+}
+function warnings(){
+  const w=[],tour=curTour(S),pv=previewFatigue(S);
+  S.players.forEach(p=>{
+    if(p.injuryWeeks>=2&&tour)w.push(`🚑 ${U.esc(p.name)} je zranený (${p.injuryWeeks} týždne) – do turnaja nenastúpite, kým sa nezotaví.`);
+    else if(p.injuryWeeks===1)w.push(`🩹 ${U.esc(p.name)} hrá so zranením (−22 % výkon). Odpočinok urýchli liečenie.`);
+  });
+  const lastDay=tour?pv.Fri:pv.Sun;
+  if(lastDay&&avg(lastDay)>60)w.push(`😮‍💨 Predpokladaná únava pred ${tour?'turnajom':'koncom týždňa'}: ${Math.round(avg(lastDay))} % – pridajte regeneráciu.`);
+  if(!tour)w.push('ℹ️ Nemáte vybraný turnaj – víkend sa využije na tréning/regeneráciu a nezískate body.');
+  if(S.club.money<0)w.push('💸 Klub je v mínuse.');
+  return w.map(x=>`<div class="warnbox">${x}</div>`).join('');
+}
+
+/* --- Plánovač --- */
+function summaryHTML(){
+  const s=S.lastSummary;if(!s)return '';
+  const tr=s.tournament;
+  const fin=(arr)=>arr.map(x=>`<tr><td>${U.esc(x.label)}</td><td class="n">${U.eur(x.amount)}</td></tr>`).join('');
+  const sc=s.statChanges.map((o,i)=>{const t=Object.keys(o).map(k=>`${STAT_LABEL[k]} <span class="${o[k]>=0?'pos':'neg'}">${U.sgn(o[k])}</span>`).join(', ');return `<li><b>${U.esc(S.players[i].name)}:</b> ${t||'bez zmeny'}</li>`;}).join('');
+  const byDay=DAYS.map(d=>({d,items:S.weekLogs.filter(l=>l.day===d)})).filter(x=>x.items.length);
+  const diary=byDay.map((x,i)=>`<div class="diary-day" style="animation-delay:${i*0.14}s"><div class="dd">${DAY_SHORT[x.d]}</div><ul>${x.items.map(l=>`<li class="${l.kind}">${l.icon} ${U.esc(l.text)}</li>`).join('')}</ul></div>`).join('');
+  const rankD=s.rankBefore-s.rankAfter;
+  return `<section class="card" id="summary"><h2>📋 Zhrnutie týždňa ${s.week} <span class="badge">Sezóna ${s.season}</span><button class="btn sm sec" style="margin-left:auto" data-act="closeSummary">Skryť</button></h2>
+    ${s.seasonEnd?`<div class="season-end">🏁 Koniec sezóny ${s.seasonEnd.season}: skončili ste ${s.seasonEnd.pos}. s ${s.seasonEnd.points} bodmi. ${U.esc(s.seasonEnd.verdict)} Odmena za umiestnenie: ${U.eur(s.seasonEnd.prize)}. Nová sezóna začína!</div>`:''}
+    <div class="kpis">
+      <div class="kpi"><b>${tr?PLACE_LABEL[tr.place]:(s.withdrawn?'Odstúpili':'Bez turnaja')}</b><small>${tr?U.esc(tr.name):'turnaj'}</small></div>
+      <div class="kpi"><b>${s.wins}:${s.losses}</b><small>zápasy (sety ${s.setsW}:${s.setsL})</small></div>
+      <div class="kpi"><b class="${s.net>=0?'pos':'neg'}">${s.net>=0?'+':'−'}${U.eur(Math.abs(s.net))}</b><small>čistý výsledok týždňa</small></div>
+      <div class="kpi"><b>+${s.pointsGained}</b><small>body do rebríčka</small></div>
+      <div class="kpi"><b>${s.rankAfter}.</b><small>miesto ${rankD>0?`(▲${rankD})`:rankD<0?`(▼${-rankD})`:''}</small></div>
+      <div class="kpi"><b>+${s.xp}</b><small>XP na hráča</small></div>
+    </div>
+    <h3>Rozvoj hráčov</h3><ul style="margin:4px 0 8px;padding-left:18px">${sc}</ul>
+    <small>Chémia: ${U.f1(s.chemBefore)} → ${U.f1(s.chemAfter)} · Únava: ${s.fatigueBefore.map(Math.round).join(' / ')} % → ${s.fatigueAfter.map(Math.round).join(' / ')} %</small>
+    ${s.events.length?`<h3 style="margin-top:10px">Udalosti</h3><ul style="margin:4px 0;padding-left:18px">${s.events.map(e=>`<li>${U.esc(e)}</li>`).join('')}</ul>`:''}
+    <div class="grid" style="margin-top:12px"><div><h3>💶 Týždenná ekonomika</h3><table class="tbl-fin"><tbody>${fin(s.income)}${fin(s.expenses.map(x=>({label:x.label,amount:-x.amount})))}</tbody></table></div>
+    <div><h3>📖 Denník týždňa</h3>${diary}</div></div>
+    ${S.matchResults.length?`<button class="btn sec" style="margin-top:10px" data-nav="matches">🏐 Pozrieť a prehrať zápasy</button>`:''}</section>`;
+}
+function viewPlan(){
+  const c=S.club,wp=S.weekPlan,tour=curTour(S),pv=previewFatigue(S),rank=rankOf(S);
+  const days=DAYS.map(d=>{
+    const we=d==='Sat'||d==='Sun',locked=tour&&we,act=wp.schedule[d],A=ACTS[act]||ACTS.rest;
+    const f=pv[d];
+    return `<div class="day ${we?'we':''} ${locked?'locked':''}"><div class="dn">${DAY_SHORT[d]}</div><div class="di">${locked?'🏆':A.icon}</div>
+      ${locked?`<div class="dn" style="font-size:.78rem">Turnaj</div><div class="df">${U.esc(tour.name)}</div>`:`<select data-change="day" data-day="${d}" aria-label="${DAY_FULL[d]}">${Object.values(ACTS).map(a=>`<option value="${a.id}" ${a.id===act?'selected':''}>${a.icon} ${a.label}</option>`).join('')}</select>`}
+      <div class="df">${f?`Únava ~ ${Math.round(avg(f))} %`:'—'}</div></div>`;
+  }).join('');
+  const tbtn=S.tournaments.map(t=>`<button class="btn sm ${t.id===wp.selectedTournamentId?'':'sec'}" data-act="selTour" data-id="${t.id}" ${S.club.money<t.fee?'disabled':''}>${U.esc(t.name)}</button>`).join('')+`<button class="btn sm ${tour?'sec':''}" data-act="selTour" data-id="none">Bez turnaja</button>`;
+  return `<section class="card hero"><h2>Týždeň ${c.seasonWeek} z ${CFG.SEASON_WEEKS} · ${tierName(S)}</h2>
+    ${bar(c.seasonWeek-1,CFG.SEASON_WEEKS,'',true)}
+    <div class="stat-row"><span class="pill">💶 ${U.eur(c.money)}</span><span class="pill">⭐ ${c.rankingPoints} bodov</span><span class="pill">🏅 ${rank}. miesto</span><span class="pill">🏆 ${c.trophies}</span><span class="pill">🤝 Chémia ${Math.round(c.chemistry)}</span></div>
+    ${warnings()}
+    <div style="margin-top:12px"><button class="btn cta" data-act="simulate">⏩ Odsimulovať týždeň</button></div>
+    ${S.lastSummary&&!ui.summaryOpen?`<button class="btn sm sec" style="margin-top:10px" data-act="openSummary">📋 Zobraziť zhrnutie minulého týždňa</button>`:''}</section>
+    ${ui.summaryOpen?summaryHTML():''}
+    <section class="card"><h2>🏟️ Víkendový turnaj</h2>
+      ${tour?`<div class="row spread"><div><b style="font-size:1.1rem">${U.esc(tour.name)}</b><br><small>📍 ${U.esc(tour.venue)}</small></div><div style="text-align:right"><b>Štartovné ${U.eur(tour.fee)}</b><br><small>${U.esc(tour.note)}</small></div></div>${condsHTML(tour.weather)}${prizeHTML(tour)}`:`<p class="muted">Tento týždeň nehráte turnaj. Víkend (So–Ne) môžete použiť na tréning alebo regeneráciu.</p>`}
+      <div class="row" style="margin-top:10px">${tbtn}</div></section>
+    <section class="card"><h2>🗓️ Týždenný rozvrh</h2><div class="days">${days}</div>
+      <p class="muted" style="margin:8px 0 0;font-size:.82rem">Tréning pridáva únavu, regenerácia ju znižuje. Nočný odpočinok −4 % denne. Rýchle plány nájdete v sekcii Tím.</p></section>
+    <section class="card"><h2>🎛️ Taktika na turnaj</h2><div class="tact">${seg('serveMode',wp.tactic.serveMode)}${seg('defenseMode',wp.tactic.defenseMode)}${seg('paceMode',wp.tactic.paceMode)}</div>${recoBox()}</section>
+    ${!S.lastSummary&&!ui.summaryOpen?'<div class="card"><h3>Ako hrať</h3><p>1) Vyberte turnaj a nastavte rozvrh dní. 2) Zvoľte taktiku. 3) Kliknite na <b>Odsimulovať týždeň</b>. Po týždni rozdeľte body rozvoja v sekcii <b>Tím</b>, vylepšujte <b>Areál</b> a sledujte <b>Rebríček</b>. Sezóna trvá 12 týždňov – prvé 3 miesta postupujú, posledné 3 zostupujú.</p></div>':''}`;
+}
+
+/* --- Tím a tréning --- */
+function playerCard(p,i){
+  const f=Math.round(p.fatigue),need=100*p.level;
+  const rows=STATS.map(s=>`<div class="statrow"><span>${STAT_ICON[s]} ${STAT_LABEL[s]}</span>${bar(p.stats[s],100,'s-bar')}<span class="v" title="${U.f1(p.stats[s])}">${Math.round(p.stats[s])}</span>
+    <button class="plus" data-act="addSkill" data-p="${i}" data-stat="${s}" ${p.skillPoints>0&&p.stats[s]<100?'':'disabled'} aria-label="Pridať bod: ${STAT_LABEL[s]}">+</button></div>`).join('');
+  return `<div class="card pcard"><h3><span>🏐 ${U.esc(p.name)}</span><span class="badge gold">Úroveň ${p.level}</span></h3>
+    <div class="row spread"><small>XP ${Math.round(p.xp)} / ${need}</small>${p.skillPoints>0?`<span class="badge green">Body rozvoja: ${p.skillPoints}</span>`:'<small>Body rozvoja: 0</small>'}</div>${bar(p.xp,need,'xp-bar')}
+    <div class="row spread" style="margin-top:8px"><small>Únava ${f} % · výkon ×${fatMul(p.fatigue).toFixed(2)}</small>${p.injuryWeeks>0?`<span class="badge red">🚑 Zranenie: ${p.injuryWeeks} týž.</span>`:'<span class="badge green">Zdravý</span>'}</div>${bar(p.fatigue,100,fatClass(p.fatigue),true)}
+    <div class="perks">${p.perks.map(k=>`<span class="perk" title="${U.esc(PERKS[k].desc)}">${PERKS[k].icon} ${PERKS[k].name}</span>`).join('')||'<small>Zatiaľ žiadne perky (odomykajú sa na úrovniach 3, 5, 7…)</small>'}</div>
+    ${rows}</div>`;
+}
+function viewTeam(){
+  const c=S.club,cf=chemF(c.chemistry);
+  const sel=['train_serve','train_receive','train_attack','train_defense','train_block','train_stamina','train_chemistry'].map(k=>`<option value="${k}" ${k==='train_receive'?'selected':''}>${ACTS[k].icon} ${ACTS[k].label.replace('Tréning: ','')}</option>`).join('');
+  return `<section class="card"><h2>🤝 Chémia dvojice <span class="badge">${Math.round(c.chemistry)} / 100</span></h2>${bar(c.chemistry,100,'chem-bar',true)}
+      <p class="muted" style="margin:8px 0 0">Vplyv na výkon: <b>${cf>=1?'+':'−'}${Math.abs((cf-1)*100).toFixed(1)} %</b> k všetkým činnostiam. Rastie tréningom súhry (+2,5), regeneráciou (+0,5) a odohratými zápasmi (+1), pomaly klesá (−0,4 týždenne).</p></section>
+    <section class="card"><h2>⚡ Rýchle nastavenie tréningu (Po–Pi)</h2>
+      <div class="row">${Object.entries(PRESETS).map(([k,v])=>`<button class="btn sm sec" data-act="preset" data-k="${k}">${v.name}</button>`).join('')}</div>
+      <div class="row" style="margin-top:10px"><select id="focusSel" style="padding:8px;border-radius:10px;border:1px solid var(--line)">${sel}</select><button class="btn sm" data-act="focusPlan">Zamerať týždeň na vybranú schopnosť</button></div>
+      <p class="muted" style="margin:8px 0 0;font-size:.85rem">Aktuálny rozvrh: ${['Mon','Tue','Wed','Thu','Fri'].map(d=>`${DAY_SHORT[d]} ${(ACTS[S.weekPlan.schedule[d]]||ACTS.rest).icon}`).join(' · ')}</p></section>
+    <div class="grid">${S.players.map(playerCard).join('')}</div>`;
+}
+
+/* --- Areál --- */
+function facEffects(k,l){
+  if(k==='courtsLevel')return [['Zisk tréningu schopnosti','+'+FX.trainGain(l).toFixed(2)],['Únava z tréningu',(-(1-FX.trainFatMul(l))*100).toFixed(1).replace('.',',')+' %']];
+  if(k==='recoveryZoneLevel')return [['Regenerácia za deň','−'+FX.recDelta(l).toFixed(1).replace('.',',')+' % únavy'],['Odolnosť voči horúčave','−'+Math.round(FX.heatMitig(l)*100)+' % tresty']];
+  if(k==='gymLevel')return [['Zisk tréningu kondície','+'+FX.trainGain(l).toFixed(2)],['Únava v zápasoch','−'+Math.round((1-FX.matchFatMul(l))*100)+' %']];
+  return [['Šanca na zranenie','−'+Math.round((1-FX.injuryMul(l))*100)+' %'],['Odpočinku na vyliečenie',FX.healDays(l)+' dni']];
+}
+function viewFacilities(){
+  const F=S.facilities,upkeep=Object.keys(FAC).reduce((a,k)=>a+facUpkeep(F[k]),0),sal=S.players.reduce((a,p)=>a+salary(p),0),sp=TIER[S.club.leagueTier].sponsor;
+  const cards=Object.keys(FAC).map(k=>{
+    const l=F[k],max=l>=CFG.MAX_LEVEL,cost=facCost(l),cur=facEffects(k,l),nxt=max?null:facEffects(k,l+1);
+    return `<div class="card"><h3>${FAC[k].icon} ${FAC[k].name} <span class="badge gold">Úroveň ${l}/${CFG.MAX_LEVEL}</span></h3><small>${FAC[k].desc}</small>
+      <div class="pips">${Array.from({length:CFG.MAX_LEVEL},(_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</div>
+      ${cur.map((c,i)=>`<div class="cmp"><span class="a">${c[0]}<br>${c[1]}</span><span>→</span><span class="b">${nxt?nxt[i][1]:'MAX'}</span></div>`).join('')}
+      <div class="row spread" style="margin-top:8px"><small>Údržba: ${U.eur(facUpkeep(l))}/týž.${max?'':` → ${U.eur(facUpkeep(l+1))}`}</small>
+      <button class="btn" data-act="upgrade" data-fac="${k}" ${max||S.club.money<cost?'disabled':''}>${max?'Maximum':`Vylepšiť · ${U.eur(cost)}`}</button></div></div>`;
+  }).join('');
+  const bonus=[`🏐 Kurty: +${FX.trainGain(F.courtsLevel).toFixed(2)} z tréningu schopnosti`,`🧖 Regenerácia: −${FX.recDelta(F.recoveryZoneLevel).toFixed(1).replace('.',',')} % únavy za deň`,`🏋️ Posilňovňa: −${Math.round((1-FX.matchFatMul(F.gymLevel))*100)} % únavy v zápase`,`🩺 Fyzio: −${Math.round((1-FX.injuryMul(F.physioLevel))*100)} % šanca na zranenie`];
+  return `<section class="card"><h2>💶 Rozpočet a údržba</h2>
+    <div class="kpis"><div class="kpi"><b>${U.eur(S.club.money)}</b><small>aktuálny rozpočet</small></div><div class="kpi"><b>${U.eur(upkeep)}</b><small>údržba areálu / týždeň</small></div><div class="kpi"><b>${U.eur(sal)}</b><small>platy hráčov / týždeň</small></div><div class="kpi"><b>${U.eur(sp)}</b><small>sponzor (základ) / týždeň</small></div></div>
+    <h3>Aktívne bonusy</h3><div class="row">${bonus.map(b=>`<span class="chip">${b}</span>`).join('')}</div></section>
+    <div class="grid">${cards}</div>`;
+}
+
+/* --- Turnaje a rebríček --- */
+function tourDetail(t){
+  const sel=t.id===S.weekPlan.selectedTournamentId,w=t.weather,reco=recommend(S,w);
+  const lab=(k,v)=>TACT_OPTS[k].opts.find(x=>x[0]===v)[1];
+  const lstr=avg(S.rivals.map(rivalStrength))+t.fieldOffset,mine=myStrength(S),d=lstr-mine;
+  return `<div class="card tcard ${sel?'sel':''}"><h3>🏆 ${U.esc(t.name)} ${sel?'<span class="badge green">Vybraný</span>':''}</h3>
+    <small>📍 ${U.esc(t.venue)} · Štartovné <b>${U.eur(t.fee)}</b> · ${U.esc(t.note)}</small>${condsHTML(w)}${prizeHTML(t)}
+    <p style="margin:8px 0;font-size:.88rem">Priemerná sila súperov: <b>${U.f1(lstr)}</b> (vaša: ${U.f1(mine)}) – ${d>4?'<span class="neg">výrazne silnejší</span>':d>0?'mierne silnejší':'<span class="pos">slabší</span>'} tím.</p>
+    <div class="reco"><b>💡 Taktika:</b> ${lab('serveMode',reco.tactic.serveMode)} podanie · ${lab('defenseMode',reco.tactic.defenseMode)} · ${lab('paceMode',reco.tactic.paceMode)}<ul>${reco.why.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+    <button class="btn" style="margin-top:10px;width:100%" data-act="selTour" data-id="${t.id}" ${sel||S.club.money<t.fee?'disabled':''}>${sel?'✔ Vybraný':(S.club.money<t.fee?'Nedostatok peňazí':'Vybrať turnaj')}</button></div>`;
+}
+function viewTournaments(){
+  const rows=standings(S),tier=S.club.leagueTier;
+  const body=rows.map((r,i)=>{
+    const zone=tier===1?(i===0?'champ':''):(i<CFG.PROMO?'promo':(i>=CFG.TEAMS-CFG.RELEG&&tier<3?'releg':''));
+    const z2=tier===1?(i===0?'champ':(i>=CFG.TEAMS-CFG.RELEG?'releg':'')):zone;
+    return `<tr class="${r.isMe?'me':''} ${z2}"><td>${i+1}.</td><td>${U.esc(r.name)}</td><td class="n">${U.f1(r.strength)}</td><td class="n">${r.points}</td><td class="n">${r.wins}–${r.losses}</td></tr>`;
+  }).join('');
+  return `<h2 style="margin:4px 2px 10px">Turnaje na týždeň ${S.club.seasonWeek}</h2><div class="grid">${S.tournaments.map(tourDetail).join('')}</div>
+    <section class="card" style="margin-top:14px"><h2>📊 Sezónny rebríček – ${tierName(S)} <span class="badge">Sezóna ${S.season} · týždeň ${S.club.seasonWeek}/${CFG.SEASON_WEEKS}</span></h2>
+    <table><thead><tr><th>#</th><th>Tím</th><th class="n">Sila</th><th class="n">Body</th><th class="n">V–P</th></tr></thead><tbody>${body}</tbody></table>
+    <div class="legend">${tier>1?`<span><i class="dot" style="background:var(--green)"></i>Postup (1.–${CFG.PROMO}.)</span>`:`<span><i class="dot" style="background:var(--gold)"></i>Titul</span>`}${tier<3?`<span><i class="dot" style="background:var(--red)"></i>Zostup (posledné ${CFG.RELEG})</span>`:''}</div>
+    <p class="muted" style="font-size:.82rem;margin-bottom:0">Po 12. týždni sa sezóna vyhodnotí: odmena za umiestnenie, postup alebo zostup medzi ligami a nová sezóna.</p></section>`;
+}
+
+/* --- Zápasy (prehliadač) --- */
+function viewMatches(){
+  const M=S.matchResults;
+  if(!M.length)return `<section class="card"><h2>🏐 Zápasy</h2><p>Zatiaľ nie sú k dispozícii žiadne zápasy. Odsimulujte týždeň s turnajom a výsledky sa zobrazia tu.</p></section>`;
+  const list=M.map((m,i)=>`<button class="mitem ${m.won?'win':'loss'} ${V.idx===i?'sel':''}" data-act="pickMatch" data-i="${i}"><b>${m.round} vs ${U.esc(m.opponent.name)}</b>
+    <span>${m.walkover?'Kontumačná prehra':`${m.setsWon[0]}:${m.setsWon[1]} (${m.sets.map(s=>s[0]+':'+s[1]).join(', ')})`}</span><br><small>${DAY_FULL[m.day]} · ${m.won?'výhra':'prehra'} · ${m.xpGain} XP · ${m.moneyGain?'+'+U.eur(m.moneyGain):'0 €'}</small></button>`).join('');
+  return `<section class="card"><h2>🏐 Zápasy týždňa ${M[0].week}</h2><div class="mlist">${list}</div></section>
+    <section class="card" id="viewerCard"><h2>▶️ Prehrávač zápasu</h2><div id="vhead"></div><div class="ctrl" id="vctrl"></div><div id="vlive"></div></section>`;
+}
+function vCtrl(){
+  const m=S.matchResults[V.idx];
+  $('vctrl').innerHTML=m&&!m.walkover?`<button class="btn sm ${V.playing?'':'on'}" data-act="vPause">${V.playing?'⏸ Pauza':'▶ Pokračovať'}</button>`+[1,2,4].map(x=>`<button class="btn sm ${V.speed===x?'on':''}" data-act="vSpeed" data-s="${x}">${x}x</button>`).join('')+`<button class="btn sm sec" data-act="vSkip">⏭ Preskočiť</button><button class="btn sm sec" data-act="vRestart">↺ Od začiatku</button>`:'';
+}
+function setsWonSoFar(m,r,done,t){
+  if(done)return m.setsWon[t];
+  let w=0;if(r)for(let i=0;i<r.set;i++)if(m.sets[i][t]>m.sets[i][1-t])w++;return w;
+}
+function vUpdate(){
+  const m=S.matchResults[V.idx],head=$('vhead'),live=$('vlive');if(!head||!live)return;
+  if(!m){head.innerHTML='<p class="muted">Vyberte zápas zo zoznamu vyššie.</p>';live.innerHTML='';$('vctrl').innerHTML='';return;}
+  const env=m.conditions;
+  head.innerHTML=`<div class="row spread"><b>${m.round} · ${DAY_FULL[m.day]} · ${U.esc(S.club.clubName)} vs ${U.esc(m.opponent.name)}</b><span class="badge ${m.won?'green':'red'}">${m.won?'Výhra':'Prehra'}</span></div>
+    <div class="row" style="margin:6px 0"><span class="chip">${WIND[env.wind].icon} ${WIND[env.wind].label}</span><span class="chip">${HEAT[env.heat].icon} ${HEAT[env.heat].label}</span><span class="chip">${SAND[env.sand].icon} ${SAND[env.sand].label}</span><span class="chip">💪 Sila súpera ${U.f1(m.opponent.strength)}</span></div>`;
+  if(m.walkover){live.innerHTML=`<p class="warnbox">${U.esc(m.comment)}</p>`;return;}
+  const last=m.rallies.length-1,pos=Math.min(V.pos,last),r=pos>=0?m.rallies[pos]:null,done=pos>=last;
+  const nSets=Math.max(2,r?Math.max(r.set+1,m.sets.length>2&&done?3:0):2);
+  const setHead=Array.from({length:nSets},(_,i)=>`<th>${i+1}. set${i===2?' (do 15)':''}</th>`).join('');
+  const cell=(i,t)=>{
+    if(!r)return '–';
+    if(i<r.set||(done&&i<m.sets.length))return m.sets[i][t];
+    if(i===r.set)return r.score[t];return '–';
+  };
+  const cur=r?r.set:0;
+  const tr=(name,t)=>`<tr><td><b>${U.esc(name)}</b> ${r&&!done&&r.win===(t?'B':'A')?'🏐':''}</td>${Array.from({length:nSets},(_,i)=>`<td class="${i===cur&&!done?'live':''}">${cell(i,t)}</td>`).join('')}<td class="pts">${setsWonSoFar(m,r,done,t)}</td></tr>`;
+  const fat=r?r.fat:m.fatigueStart;
+  const feed=m.rallies.slice(Math.max(0,pos-30),pos+1).map((x,k,arr)=>{
+    const idx=Math.max(0,pos-30)+k,end=idx===last||m.rallies[idx+1].set!==x.set;
+    return {x,end,idx};
+  }).reverse().map(o=>`${o.end?`<li class="setend">Set ${o.x.set+1} skončil ${m.sets[o.x.set][0]}:${m.sets[o.x.set][1]}</li>`:''}<li class="${o.x.win==='A'?'':'opp'}"><b>${o.x.score[0]}:${o.x.score[1]}</b> · ${U.esc(o.x.text)}</li>`).join('');
+  const st=m.stats;
+  live.innerHTML=`<table class="scoreboard"><thead><tr><th>Tím</th>${setHead}<th>Sety</th></tr></thead><tbody>${tr(S.club.clubName,0)}${tr(m.opponent.name,1)}</tbody></table>
+    <div class="fatwrap">${S.players.map((p,i)=>`<div><small>${U.esc(p.name)} · únava ${Math.round(fat[i])} %</small>${bar(fat[i],100,fatClass(fat[i]),true)}</div>`).join('')}</div>
+    ${done?`<div class="mini"><div>Esá<br><b>${st.aces[0]}:${st.aces[1]}</b></div><div>Bloky<br><b>${st.blocks[0]}:${st.blocks[1]}</b></div><div>Smeče<br><b>${st.kills[0]}:${st.kills[1]}</b></div><div>Chyby<br><b>${st.errors[0]}:${st.errors[1]}</b></div></div><p class="muted" style="margin:8px 0 0">${U.esc(m.comment)} · Zisk: +${m.xpGain} XP${m.moneyGain?`, +${U.eur(m.moneyGain)} (bonus sponzora)`:''}.</p>`:''}
+    <ul class="feed">${feed||'<li class="setend">Zápas sa pripravuje…</li>'}</ul>`;
+  vCtrl();
+}
+function vStop(){clearInterval(V.timer);V.timer=null;V.playing=false;}
+function vStart(){
+  vStop();const m=S.matchResults[V.idx];if(!m||m.walkover)return;
+  if(V.pos>=m.rallies.length-1)V.pos=-1;
+  V.playing=true;V.timer=setInterval(()=>{
+    const mm=S.matchResults[V.idx];if(!mm){vStop();return;}
+    if(V.pos>=mm.rallies.length-1){vStop();vUpdate();return;}
+    V.pos++;vUpdate();
+  },Math.max(50,800/V.speed));
+  vUpdate();
+}
+
+/* --- Vykreslenie --- */
+const VIEWS={plan:viewPlan,team:viewTeam,facilities:viewFacilities,tournaments:viewTournaments,matches:viewMatches};
+function render(){
+  renderChrome();
+  $('view').innerHTML=VIEWS[ui.view]();
+  if(ui.view==='matches')vUpdate();
+}
+function go(v){if(ui.view==='matches'&&v!=='matches')vStop();ui.view=v;render();window.scrollTo(0,0);}
+
+/* --- Nastavenia (modal) --- */
+function openSettings(){
+  $('modalBox').innerHTML=`<h2>⚙️ Nastavenia a kariéra</h2>
+    <label class="lbl">Názov klubu</label><input type="text" id="inClub" value="${U.esc(S.club.clubName)}" maxlength="40">
+    <label class="lbl">Hráč 1</label><input type="text" id="inP1" value="${U.esc(S.players[0].name)}" maxlength="30">
+    <label class="lbl">Hráč 2</label><input type="text" id="inP2" value="${U.esc(S.players[1].name)}" maxlength="30">
+    <button class="btn sm" data-act="saveNames">Uložiť mená</button><hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <h3>Záloha kariéry (JSON)</h3>
+    <div class="row"><button class="btn sm" data-act="export">⬇️ Exportovať súbor</button><button class="btn sm sec" data-act="showJson">Zobraziť JSON</button></div>
+    <textarea id="jsonBox" placeholder="Sem vložte JSON zálohy…" style="margin-top:8px"></textarea>
+    <div class="row"><button class="btn sm" data-act="importText">Importovať z textu</button><label class="btn sm sec" style="cursor:pointer">📂 Importovať súbor<input type="file" id="fileIn" accept=".json,application/json" style="display:none"></label></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <div class="row spread"><button class="btn sm warn" data-act="reset">🗑️ Resetovať kariéru</button><button class="btn sm sec" data-act="closeModal">Zavrieť</button></div>`;
+  $('modal').classList.add('open');
+}
+function closeModal(){$('modal').classList.remove('open');}
+function importState(text){
+  try{const o=JSON.parse(text);if(!validateState(o)){toast('❌ Neplatný súbor zálohy.');return;}
+    vStop();S=normalize(o);V.idx=-1;V.pos=-1;persist();closeModal();render();toast('✅ Kariéra bola načítaná.');
+  }catch(e){toast('❌ JSON sa nepodarilo načítať.');}
+}
+
+/* --- Obsluha udalostí (delegovanie) --- */
+function onAction(act,el){
+  switch(act){
+    case 'simulate':{
+      const t=curTour(S);
+      if(t&&S.club.money<t.fee){S.weekPlan.selectedTournamentId=null;syncForecast(S);toast('Nemáte na štartovné – turnaj bol zrušený z plánu.');render();return;}
+      vStop();V.idx=-1;V.pos=-1;
+      const sum=simulateWeek(S);ui.summaryOpen=true;persist();render();window.scrollTo(0,0);
+      toast(sum.seasonEnd?'🏁 Sezóna skončila! Pozrite si zhrnutie.':`✅ Týždeň ${sum.week} odsimulovaný`);break;}
+    case 'openSummary':ui.summaryOpen=true;render();break;
+    case 'closeSummary':ui.summaryOpen=false;render();break;
+    case 'selTour':if(!selectTournament(S,el.dataset.id))toast('Nedostatok peňazí na štartovné.');persist();render();break;
+    case 'tactic':S.weekPlan.tactic[el.dataset.key]=el.dataset.val;persist();render();break;
+    case 'applyReco':Object.assign(S.weekPlan.tactic,recommend(S,S.weekPlan.weatherForecast).tactic);persist();render();toast('Taktika nastavená podľa odporúčania.');break;
+    case 'preset':applyPlan(S,PRESETS[el.dataset.k].plan);persist();render();toast(`Plán „${PRESETS[el.dataset.k].name}“ nastavený (Po–Pi).`);break;
+    case 'focusPlan':applyPlan(S,focusPlan($('focusSel').value));persist();render();toast('Plán zameraný na vybranú schopnosť (Po–Pi).');break;
+    case 'addSkill':if(addSkill(S,+el.dataset.p,el.dataset.stat)){persist();render();}break;
+    case 'upgrade':if(upgradeFacility(S,el.dataset.fac)){persist();render();toast('🏗️ Objekt vylepšený.');}else toast('Nedostatok peňazí.');break;
+    case 'settings':openSettings();break;
+    case 'closeModal':closeModal();break;
+    case 'saveNames':{const c=$('inClub').value.trim(),a=$('inP1').value.trim(),b=$('inP2').value.trim();
+      if(c)S.club.clubName=c;if(a)S.players[0].name=a;if(b)S.players[1].name=b;persist();render();closeModal();toast('Mená uložené.');break;}
+    case 'export':{const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);a.download=`plazovy-volejbal-tyzden-${S.club.seasonWeek}-sezona-${S.season}.json`;document.body.appendChild(a);a.click();a.remove();toast('Záloha stiahnutá.');break;}
+    case 'showJson':$('jsonBox').value=JSON.stringify(S,null,2);break;
+    case 'importText':importState($('jsonBox').value);break;
+    case 'reset':if(confirm('Naozaj chcete zmazať celú kariéru a začať odznova?')){vStop();Store.clear();S=newGame();V.idx=-1;V.pos=-1;ui.summaryOpen=false;persist();closeModal();go('plan');toast('Nová kariéra začala.');}break;
+    case 'pickMatch':V.idx=+el.dataset.i;V.pos=-1;render();vStart();break;
+    case 'vPause':if(V.playing)vStop();else vStart();vUpdate();break;
+    case 'vSpeed':V.speed=+el.dataset.s;if(V.playing)vStart();else vUpdate();break;
+    case 'vSkip':{const m=S.matchResults[V.idx];if(m){vStop();V.pos=m.rallies.length-1;vUpdate();}break;}
+    case 'vRestart':V.pos=-1;vStart();break;
+  }
+}
+function init(){
+  S=Store.load()||newGame();persist();
+  document.addEventListener('click',e=>{
+    const n=e.target.closest('[data-nav]');if(n){go(n.dataset.nav);return;}
+    const a=e.target.closest('[data-act]');if(a&&!a.disabled)onAction(a.dataset.act,a);
+    if(e.target===$('modal'))closeModal();
+  });
+  document.addEventListener('change',e=>{
+    const t=e.target;
+    if(t.dataset&&t.dataset.change==='day'){S.weekPlan.schedule[t.dataset.day]=t.value;persist();render();}
+    if(t.id==='fileIn'&&t.files&&t.files[0]){const fr=new FileReader();fr.onload=()=>importState(String(fr.result));fr.readAsText(t.files[0]);}
+  });
+  render();
+}
+
+/* Export pre testy / ladenie v konzole */
+const api={newGame,simulateWeek,prepareWeek,standings,rankOf,selectTournament,upgradeFacility,addSkill,applyPlan,PRESETS,recommend,validateState,normalize,fatMul,simulateMatch,
+  views:VIEWS,setState:s=>{S=s;},getState:()=>S,ui,V,STATS,DAYS,previewFatigue,curTour,CFG,STAT_LABEL};
+if(typeof window!=='undefined'){window.BVM=api;}
+if(typeof window!=='undefined'&&window.__BVM_TEST__)return;
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 </body>
